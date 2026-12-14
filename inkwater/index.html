@@ -1,0 +1,2443 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkwater</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one phone-width column. Status strip on top, an illustrated scene in the middle, answers under the thumb. */
+  --canal:#0e2a30;
+  --deck:#173c43;
+  --line:#2c5a60;
+  --brass:#efb64a;
+  --rose:#f0808c;
+  --page:#f5efe2;
+  --sage:#8ccfae;
+  --muted:#a3bdb8;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--canal);color:var(--page);font-family:var(--body);font-size:17px;line-height:1.45;
+  background-image:radial-gradient(120% 60% at 50% 0%,#1a4650,var(--canal) 70%)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--page);outline-offset:3px}
+#app{height:100%;max-width:520px;margin:0 auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+
+.hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hud h1{font-family:var(--display);font-weight:800;font-size:1.3rem;margin:0;color:var(--brass)}
+.hud .stage{color:var(--muted);font-size:.85rem;margin-right:auto}
+.hud .score{font-variant-numeric:tabular-nums;font-weight:700}
+.marks{display:flex;gap:5px}
+.marks i{width:10px;height:18px;background:var(--rose);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.marks i.off{background:var(--line)}
+.snd{background:none;border:1px solid var(--muted);border-radius:8px;padding:3px 9px;font-size:.8rem;color:var(--muted)}
+
+#screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+#screen.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.card{margin:auto 0;display:flex;flex-direction:column;gap:14px}
+.card h2,.panel h2{font-family:var(--display);font-weight:800;line-height:1.12;margin:0;text-wrap:balance}
+.card h2{font-size:1.75rem}
+.panel h2{font-size:1.4rem}
+.card p,.panel p{margin:0;max-width:60ch}
+.card .big{font-family:var(--display);font-size:2.8rem;color:var(--brass);line-height:1}
+.hero{display:block;width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.dim{opacity:.25}
+.go{background:var(--brass);color:var(--canal);border:0;border-radius:14px;padding:15px 20px;font-family:var(--display);font-weight:800;font-size:1.15rem;box-shadow:0 0 24px rgba(239,182,74,.3)}
+.go.alt{background:transparent;color:var(--page);border:2px solid var(--line);box-shadow:none}
+.panel{display:flex;flex-direction:column;gap:8px}
+
+/* art */
+.tw{fill:var(--page);animation:twinkle 3.5s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.2}}
+.bob{transform-box:fill-box;transform-origin:50% 50%;animation:bob 2.6s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(-3px) rotate(-2deg)}to{transform:translateY(3px) rotate(2deg)}}
+.flap{transform-box:fill-box;transform-origin:50% 50%;animation:flap .5s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleX(.55)}}
+.glow{animation:glow 1.4s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.5}}
+
+/* town map */
+.mapwrap{display:flex;flex-direction:column;gap:12px}
+.map{position:relative;aspect-ratio:400/440;border-radius:18px;overflow:hidden;border:1px solid var(--line);flex:none}
+.mapart{position:absolute;inset:0;width:100%;height:100%}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{flex:1 1 auto;background:none;border:2px solid var(--line);border-radius:999px;padding:6px 8px;font-size:.78rem;font-weight:700}
+.tab.on{background:var(--line)}
+.tab:disabled{border-style:dashed;color:var(--muted);cursor:default}
+.stop{position:absolute;transform:translate(-50%,-19px);width:96px;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+.stop .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;background:var(--page);color:var(--canal);border:3px solid var(--canal)}
+.stop.done .num{background:var(--brass);box-shadow:0 0 14px rgba(239,182,74,.7)}
+.stop.next .num{animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 8px rgba(245,239,226,.3)}}
+.stop:disabled{cursor:default}
+.stop:disabled .num{background:var(--line);color:var(--muted)}
+.stop.sel .num{outline:3px solid var(--page);outline-offset:3px}
+.stop:focus-visible{outline:none}
+.stop .nm{font-size:.68rem;font-weight:700;line-height:1.1;white-space:nowrap;background:rgba(14,42,48,.82);padding:2px 6px;border-radius:6px;margin-top:2px}
+.stop:disabled .nm{color:var(--muted)}
+.stop .st{font-size:.7rem;line-height:.8rem;height:.8rem;color:var(--brass);letter-spacing:1px;text-shadow:0 1px 2px #000}
+.boatmark{position:absolute;width:48px;height:26px;transform:translate(-50%,-48px);pointer-events:none;transition:left 1.4s ease-in-out,top 1.4s ease-in-out}
+.boatmark svg{width:100%;height:100%;overflow:visible}
+
+/* play */
+.prompt{text-align:center;display:flex;flex-direction:column;gap:4px}
+.task{margin:0;color:var(--muted);font-size:.95rem}
+.task b{color:var(--page)}
+.q{margin:0;font-family:var(--display);font-weight:800;font-size:2.3rem;line-height:1.1}
+.q.sm{font-size:1.3rem;line-height:1.3}
+.prog{margin:0;color:var(--muted);font-size:.85rem;text-align:center}
+.arena{position:relative;flex:none;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#3a6a76;border:1px solid #4d8590}
+.arena.short{aspect-ratio:2/1}
+.backdrop{position:absolute;inset:0;width:100%;height:100%}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices.three{grid-template-columns:repeat(3,1fr)}
+.choices button{background:var(--deck);border:2px solid var(--sage);border-radius:14px;padding:15px 8px;font-family:var(--display);font-weight:600;font-size:1.25rem;overflow-wrap:anywhere}
+.choices button:active{background:var(--line)}
+.choices button:disabled{opacity:.35;border-style:dashed}
+.choices.marks3 button{font-size:2.2rem;padding:6px 8px 4px;line-height:1.1}
+.choices.marks3 button small{display:block;font-family:var(--body);font-size:.72rem;font-weight:700;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--deck);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--brass);animation:cool linear forwards}
+@keyframes cool{to{width:0}}
+
+/* a page of a book, used by several games */
+.leaf{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);padding:18px 20px;border-radius:6px 14px 14px 6px;
+  background:var(--page);color:#1f2a2c;box-shadow:6px 6px 0 rgba(0,0,0,.25);font-family:var(--display);text-align:center}
+.leaf .big{font-size:2.2rem;font-weight:800;line-height:1.1}
+.leaf .blot{display:inline-block;width:3.4em;height:1.05em;vertical-align:-.15em;border-radius:46% 54% 40% 60%;background:#1f2a2c}
+.leaf .end{display:inline-block;min-width:.9em;border-bottom:3px solid var(--rose);color:var(--rose)}
+.wordline{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 4px;font-family:var(--display);font-size:1.35rem;line-height:1.2}
+.wordline button{border:0;border-radius:8px;padding:4px 6px;background:rgba(31,42,44,.08);color:#1f2a2c;font-family:var(--display);font-weight:600}
+.wordline button:disabled{background:rgba(240,128,140,.3);text-decoration:line-through}
+.wordline button.right{background:var(--sage)}
+#screen .right{outline:4px solid #8fe0b0!important;outline-offset:2px;box-shadow:0 0 0 7px rgba(143,224,176,.35),0 0 22px #8fe0b0!important;animation:rightglow .5s ease-in-out 2 alternate}
+#screen .choices button.right{background:#2f7a55;color:#fff}
+@keyframes rightglow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@media (prefers-reduced-motion: reduce){#screen .right{animation:none!important}}
+
+/* bells */
+.bells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:center;padding:12px 14px}
+.bell{height:62px;border:0;border-radius:50% 50% 10px 10px / 70% 70% 10px 10px;background:linear-gradient(#e7c070,#b8862e);color:#1f2a2c;
+  font-family:var(--display);font-weight:800;font-size:1.05rem;box-shadow:0 5px 0 #7a5a20;padding:6px 2px 0}
+.bell.on{background:linear-gradient(#fff2cc,var(--brass));box-shadow:0 0 22px rgba(239,182,74,.9);transform:rotate(-8deg)}
+
+/* sentence builder */
+.built{min-height:2.4em;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border-bottom:3px dashed var(--brass);font-family:var(--display);font-size:1.3rem;font-weight:600}
+.built span{color:#1f2a2c}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.tiles button{background:var(--page);color:#1f2a2c;border:0;border-radius:8px;padding:10px 13px;font-family:var(--display);font-weight:600;font-size:1.2rem;box-shadow:0 4px 0 #b9ad95}
+.tiles button:disabled{visibility:hidden}
+
+/* chapter two */
+.cards{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px;align-content:center}
+.idx{height:64px;border:0;border-radius:4px;background:var(--page);color:#1f2a2c;font-family:var(--display);font-weight:600;font-size:1.35rem;
+  box-shadow:4px 4px 0 rgba(0,0,0,.25);background-image:linear-gradient(transparent 22px,#f0808c 22px,#f0808c 24px,transparent 24px)}
+.idx:disabled{opacity:.25}
+.choices.two{grid-template-columns:1fr 1fr}
+.choices.one3{grid-template-columns:repeat(3,1fr)}
+.leaf .glue{color:var(--rose)}
+.leaf .meaning{font-size:1.3rem;font-weight:600;line-height:1.3}
+.leaf small{display:block;font-family:var(--body);font-size:.8rem;color:#5a6a68;margin-bottom:4px}
+
+/* chapter three */
+.choices.long{grid-template-columns:1fr}
+.choices.long button,.choices.phr button{font-family:var(--body);font-weight:700;font-size:1rem;padding:12px 10px}
+.leaf mark{background:var(--brass);color:#1f2a2c;padding:0 .2em;border-radius:4px}
+.evts{display:flex;flex-direction:column;gap:10px}
+.evt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--page);color:#1f2a2c;border:0;border-radius:6px 14px 14px 6px;padding:12px 14px;
+  font-family:var(--display);font-weight:600;font-size:1.05rem;line-height:1.3;box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+.evt .no{flex:none;width:30px;height:30px;border-radius:50%;border:2px dashed #a3bdb8;display:grid;place-items:center;font-weight:800}
+.evt:disabled{background:#d9eee2;cursor:default}
+.evt:disabled .no{background:var(--sage);border:0;color:#1f2a2c}
+
+/* chapter five */
+.leaf .para{display:block;font-family:var(--body);font-size:.95rem;line-height:1.45;text-align:left}
+.choices.long button{line-height:1.25}
+
+@media (prefers-reduced-motion:reduce){
+  .tw,.bob,.flap,.glow,.stop.next .num,#screen.shake{animation:none!important}
+  .boatmark{transition:none}
+}
+/* wide screens (Chromebook, laptop): map beside its panel; play scenes kept near their drawn shape */
+@media (min-width: 900px) {
+  #app{max-width:1080px}
+  #screen > *{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+  #screen > .mapwrap{max-width:none}
+  .hero{max-height:34vh;width:auto;max-width:100%;align-self:center}
+  .mapwrap{display:grid;grid-template-columns:auto minmax(280px,1fr);gap:20px;align-items:start}
+  .mapwrap .tabs{grid-column:1 / -1}
+  .map{height:max(360px,calc(100vh - 200px));width:auto;justify-self:start}
+  .panel{padding-top:8px}
+  #screen .arena{flex:none;height:min(max(280px,calc(100vh - 300px)),540px);min-height:0;aspect-ratio:16/10;width:auto;max-width:100%;align-self:center}
+  .choices{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+/* story cards that run long shrink their picture, then hide it, then tighten the text (set by fitScreen) */
+.card.fit1 .hero{max-height:14vh}
+.card.fit2 .hero{display:none}
+.card.fit3 p{font-size:.92rem;line-height:1.35}
+.card.fit3 h2{font-size:1.3rem}
+.card.fit3 .big{font-size:2.2rem}
+/* phones: everything fits on one screen with no scrolling */
+@media (max-width: 899px) {
+  #app{height:100dvh;padding:10px 12px 12px;gap:10px}
+  .hud{flex-wrap:nowrap;gap:8px}
+  .hud h1{font-size:1.1rem}
+  .hud h1,.hud .score{white-space:nowrap}
+  .hud .stage{display:none}
+  .hud .score{margin-left:auto}
+  #grade{padding:3px 4px;font-size:.75rem;max-width:92px}
+  #snd{font-size:0;width:32px;height:28px;padding:0}
+  #snd::before{content:"\266A";font-size:1rem;line-height:1}
+  #snd[aria-pressed="false"]::before{opacity:.3}
+  #screen{gap:10px}
+  .tabs{flex-wrap:nowrap}
+  .tab{flex:1 1 auto;position:relative;padding:6px 8px;white-space:nowrap}
+  .tab.on{flex:3 1 auto}
+  .tab:not(.on) .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mapwrap{gap:10px}
+  .map{width:min(100%,calc((100dvh - 322px) * 400 / 440));align-self:center}
+  .panel{flex-direction:row;flex-wrap:wrap;gap:6px 10px}
+  .panel > *{flex-basis:100%}
+  .panel h2{font-size:1.25rem}
+  .panel .go{flex:1 1 0;padding:11px 8px;font-size:1rem}
+  .card{gap:10px}
+  .card h2{font-size:1.45rem}
+  .hero{max-height:24dvh;width:auto;max-width:100%;align-self:center}
+  .go{padding:12px 16px;font-size:1.1rem}
+  .arena{min-height:140px}
+  .arena.short{min-height:100px}
+}
+/* keyboard number badges on scene targets (hidden on touch-only screens) */
+#screen button[data-kb]:not(.pk):not(.cell)::after,#screen button.pk[data-kb]::before,#screen button.cell[data-kb]::before{content:attr(data-kb);position:absolute;left:-8px;top:-8px;right:auto;bottom:auto;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:0;border-radius:9px;background:rgba(12,20,38,.85);box-shadow:0 0 0 1.5px rgba(255,255,255,.85);color:#fff;font:700 12px/18px system-ui,sans-serif;text-align:center;pointer-events:none;z-index:3;margin:0;opacity:1;transform:none;filter:none}
+#screen button.kbsm[data-kb]:not(.pk):not(.cell)::after,#screen button.kbsm.pk[data-kb]::before,#screen button.kbsm.cell[data-kb]::before{min-width:14px;height:14px;padding:0 3px;border-radius:7px;font-size:10px;line-height:14px;left:-6px;top:-7px}
+#screen button.kbin[data-kb]:not(.pk):not(.cell)::after,#screen button.kbin.pk[data-kb]::before,#screen button.kbin.cell[data-kb]::before{left:2px;top:2px}
+@media not all and (hover:hover){html:not(.kbon) #screen button[data-kb]::after,html:not(.kbon) #screen button.pk[data-kb]::before,html:not(.kbon) #screen button.cell[data-kb]::before{display:none}}
+#screen button[data-kb]:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px rgba(12,20,38,.7)}
+.rope[data-typed]::after{content:attr(data-typed);position:absolute;left:50%;top:6px;transform:translateX(-50%);min-width:44px;padding:2px 10px;border-radius:10px;background:rgba(12,20,38,.88);color:#fff;font:700 20px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}
+
+/* Beat the clock */
+.clk{font-variant-numeric:tabular-nums;font-weight:800;color:var(--lamp,#ffc94a);white-space:nowrap;font-size:.95rem;transition:color .2s}
+.clk.pen{color:#ff6b5e}
+.clknote{font-weight:700}
+.big.rec{animation:pop .5s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+/* Read aloud */
+.say{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.say .si{font-size:1rem;line-height:1}
+.say.on{border-color:var(--brass);color:var(--brass)}
+.say.young{background:var(--brass);color:var(--canal);border-color:var(--brass);font-weight:700;font-size:.95rem;padding:5px 12px;border-radius:999px;box-shadow:0 0 10px rgba(239,182,74,.6)}
+.say.young .si{font-size:1.25rem}
+.say.young.on{background:var(--sage);border-color:var(--sage)}
+@media (max-width: 899px){.hud{gap:6px}#grade{max-width:80px}.say .sl{display:none}.say{width:32px;height:28px;padding:0;justify-content:center;flex:none}.say.young{width:36px;height:30px;padding:0}#snd{flex:none}}
+/* Grown-up progress report */
+.prlink{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 10px;border-radius:999px;border-width:1.5px;font-family:var(--body);font-weight:700;font-size:.78rem;line-height:1.4;color:var(--brass)}
+.panel .go.prlink{flex:none;padding:2px 10px;font-size:.78rem}
+.card.prcard{margin:0 auto;gap:8px;width:100%}
+.prwrap{display:flex;flex-direction:column;gap:8px}
+.prwrap h2{font-size:1.45rem}
+.prt{width:100%;border-collapse:collapse;font-size:.92rem}
+.prt th{text-align:left;color:var(--muted);font-weight:400;font-size:.78rem;padding:3px 6px;border-bottom:1px solid var(--line)}
+.prt th:last-child,.prt td.n{text-align:right}
+.prt td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.3}
+.prt .c{color:var(--brass);font-family:var(--display);white-space:nowrap;margin-right:4px}
+.prt td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.prt tr.need .c,.prt tr.need td.n{color:var(--rose)}
+.prt .tag{display:block;font-size:.72rem;font-weight:700;color:var(--rose)}
+.prneed{color:var(--rose);font-weight:700}
+.prpg{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prpg button{background:transparent;color:var(--page);border:2px solid var(--line);border-radius:10px;padding:5px 12px;font:inherit;font-size:.9rem}
+.prpg button:disabled{opacity:.35}
+.prbar{display:flex;gap:10px;flex-wrap:wrap}
+.prbar .go{flex:1 1 0;padding:10px 14px;font-size:1rem;white-space:nowrap}
+@media (max-width: 899px){.prt{font-size:.82rem}.prt td{padding:4px 3px}.prt th{padding:3px}.prwrap h2{font-size:1.2rem}.prwrap .small{font-size:.78rem}}
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="hud">
+    <h1>Inkwater</h1>
+    <span class="stage" id="stage"></span>
+    <span class="score" id="score" aria-label="Score">0</span>
+    <span class="marks" id="marks" role="img" aria-label=""></span>
+    <select class="snd" id="grade" aria-label="Grade level"></select>
+    <button class="snd say" id="say" type="button" aria-label="Read aloud (R key)" title="Read aloud (R key)"><span class="si" aria-hidden="true">🔊</span><span class="sl">Read</span></button>
+    <button class="snd" id="snd" type="button" aria-pressed="true">Sound on</button>
+  </header>
+  <section id="screen"></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick1 = a => a[R(0, a.length - 1)];
+const screen = $('#screen');
+const S = { level: 1, score: 0, lives: 3, streak: 0 };
+const LEVELS = ['', 'First shelf', 'Middle shelf', 'Top shelf'];
+/* grade picker: lvl picks the word banks and pace. K also gets its own spelling words. null = each stop's own setting */
+const GRADES = [
+  { id: 'K', name: 'Grade K', lvl: 1 }, { id: '1', name: 'Grade 1', lvl: 1 }, { id: '2', name: 'Grade 2', lvl: 1 },
+  { id: '3', name: 'Grade 3', lvl: 2 }, { id: '4', name: 'Grade 4', lvl: 3 }, { id: '5', name: 'Grade 5', lvl: 3 }
+];
+let GR = null;
+try { const g = localStorage.getItem('inkwater-grade'); if (g) GR = GRADES.find(x => x.id === g) || null; } catch (e) {}
+/* California Common Core ELA standard for each mini game (CDE) */
+const STD = { spell: 'RF.1.3g', syn: 'L.4.5c', ant: 'L.K.5b', pos: 'L.1.1b', end: 'L.K.2b', rhyme: 'RF.K.2a', build: 'L.1.1j',
+  abc: 'L.2.2e', homo: 'L.4.1g', contr: 'L.2.2c', compound: 'L.2.4d', prefix: 'L.2.4b', plural: 'L.2.1b', proof: 'L.3.2',
+  past: 'L.2.1d', suffix: 'L.3.4b', fact: 'RI.3.8', idiom: 'L.4.5b', compare: 'L.3.1g', seq: 'RI.3.3', context: 'L.3.4a',
+  comma: 'L.1.2c', quote: 'L.3.2c', pronoun: 'L.1.1d', agree: 'L.1.1c', simile: 'L.4.5a', possess: 'L.3.2d', conj: 'L.3.1h',
+  shade: 'L.2.5b', multi: 'L.K.4a', types: 'L.1.1j', frag: 'L.4.1f', roots: 'L.4.4b', adverb: 'L.2.1e', mainidea: 'RI.3.2' };
+function stdNote(s) {
+  const code = (GR && GSTD[s.g] && GSTD[s.g][GR.id]) || STD[s.g];
+  if (!code) return '';
+  const t = code.split('.')[1], g = t === 'K' ? 0 : +t, mine = GR ? (GR.id === 'K' ? 0 : +GR.id) : null;
+  return 'CA standard ' + code + (mine !== null && g > mine ? ' · taught in grade ' + g + ', above ' + GR.name : '');
+}
+
+/* g: mini game. x,y: position on a 400 by 440 town plan. pre and post: the story before and after. */
+const CHAPTERS = [
+  { name: 'The Blot', stops: [
+    { n: 'Mending Room', x: 70, y: 398, g: 'spell', level: 1, need: 6,
+      title: 'The primers are mended',
+      pre: "Last night the Blot drifted down the canal: a cloud of paper moths that nibbled letters out of every book in Inkwater. Ms. Rosa has a stack of chewed reading books waiting. Pick the spelling that mends each word.",
+      post: "Ben, the library's bookworm, finds a moth caught in the fold of a page. It is made of paper and printed with tiny letters. Ben squints through his spectacles. They are dictionary letters." },
+    { n: 'Echo Bridge', x: 196, y: 386, g: 'syn', level: 1, need: 6,
+      title: 'Every echo caught',
+      pre: "The bridge has an echo that never gives back the same word, only one that means the same thing. Catch each echo before it fades.",
+      post: "The echo sends you on toward the lock. A few paper moths flutter overhead, going the same way." },
+    { n: 'Lock Seven', x: 316, y: 334, g: 'ant', level: 2, need: 6,
+      title: 'The gates open',
+      pre: "Lock Seven is the oldest lock on the canal, and its gates are stubborn. One gate takes a word. The other only opens for its opposite.",
+      post: "The water rises and the barge lifts. On the far side, a bookshop has had every word shaken off its shelves." },
+    { n: 'Sorting Shelves', x: 232, y: 252, g: 'pos', level: 1, need: 8,
+      title: 'Every word in its place',
+      pre: "The shopkeeper sorts words by the job they do: naming words, doing words and describing words. The Blot mixed them all up. Find each word's job.",
+      post: "The shelves are tidy again. The shopkeeper says the moths always fly toward the top of town, where the oldest books are kept." },
+    { n: "Lamplighters' Row", x: 98, y: 214, g: 'end', level: 1, need: 8,
+      title: 'The lamps can talk again',
+      pre: "The lamplighters talk across the street with lamps instead of shouting. The Blot ate their end marks, and now nobody can tell a question from a shout.",
+      post: "The lamps blink a message down the row: Thank you. Are you going up the hill? Be careful!" },
+    { n: 'Bell Tower', x: 178, y: 124, g: 'rhyme', level: 1, need: 5,
+      title: 'The bells ring true',
+      pre: "The poet who rings the bells only lets in visitors who can hear a rhyme. Watch out. Some words look alike but do not rhyme, and some rhyme without looking alike at all.",
+      post: "From the top of the tower you can see the Blot, circling the roof of the oldest building in Inkwater, where the first dictionary is kept." },
+    { n: 'The Old Dictionary', x: 304, y: 74, g: 'build', level: 2, need: 8,
+      title: 'Every word home',
+      pre: "The dictionary lies open on its stand, nearly empty. The moths are its own words, blown loose because nobody had read it in years. Put the words back into sentences and read them aloud. Every sentence calls a moth home.",
+      post: "The last moth settles into its page and the dictionary closes with a soft thump. Ms. Rosa says the moths were never really the problem: words wander off when nobody uses them. Ben has already started reading it, at aardvark. Then Rosa notices that one page is gone, torn out neatly along the spine. Whoever took it took it on purpose." }
+  ] },
+  { name: 'The Missing Page', stops: [
+    { n: 'Ink Trail', x: 318, y: 384, g: 'abc', level: 2, need: 5,
+      title: 'The trail is clear',
+      pre: "Whoever tore out the page left a trail of index cards from the dictionary's drawer, scattered along the quay. Put each handful back in alphabetical order to see where the trail leads.",
+      post: "The cards lead across the water to the Printworks district, where the town newspaper is printed. Ben sniffs the air. Fresh ink." },
+    { n: 'Twin Docks', x: 196, y: 396, g: 'homo', level: 1, need: 8,
+      title: 'Tied up safe',
+      pre: "Two docks sit side by side, and the harbor master's signs use words that sound alike but are spelled differently. Somebody rubbed out half of them. Pick the right word so the barge can tie up.",
+      post: "The harbor master saw someone small run past with a folded page, toward Shortcut Alley." },
+    { n: 'Shortcut Alley', x: 74, y: 338, g: 'contr', level: 1, need: 8,
+      title: 'Through the alley',
+      pre: "Shortcut Alley squeezes two streets into one, and its signs squeeze two words into one. Match each pair to its shortcut.",
+      post: "Halfway down the alley there is an inky handprint on a door. It is a child's hand." },
+    { n: 'Glue Works', x: 150, y: 250, g: 'compound', level: 1, need: 6,
+      title: 'Stuck fast',
+      pre: "At the glue works they stick two small words together to make a bigger one. The trail leads through the drying room, and its doors only open for real words.",
+      post: "Stuck to the rim of a glue pot is a scrap of paper: a corner of the missing page." },
+    { n: 'Turnabout Pier', x: 300, y: 236, g: 'prefix', level: 1, need: 6,
+      title: 'A clue from the pier',
+      pre: "On Turnabout Pier, a few letters at the front of a word can turn its meaning around: un, re, dis, pre and mis. The fortune teller at the end of the pier trades a clue for every word you get right.",
+      post: "The fortune teller says: the one you are looking for did not take the page to keep it. They took it to understand it." },
+    { n: 'Market of Many', x: 236, y: 146, g: 'plural', level: 1, need: 8,
+      title: 'The market agrees',
+      pre: "The market sells everything by the dozen, and the stallholders argue about how to say more than one. Some words just add s. Some change completely.",
+      post: "A stallholder points up the hill at the Printworks. A light is on in the attic, though the presses stopped hours ago." },
+    { n: 'The Printworks', x: 92, y: 80, g: 'proof', level: 2, need: 8,
+      title: 'The page comes home',
+      pre: "In the attic, someone has been printing copies of the missing page, and every copy is full of mistakes. Find the mistake in each line before the press rolls again.",
+      post: "Behind the press is Jack, the printer's apprentice, holding the torn page. He sets type all day, he says, but the letters never sit still when he tries to read them, and he was too embarrassed to ask for help. He took the page to practice in secret. Rosa does not scold him. She gives him a library card and a seat on the barge every evening, and says the page can go back when he can read it aloud. Ben has already moved over to make room. That autumn, Jack asks to read at the Story Festival, from the oldest book in Inkwater. Rosa opens it and goes quiet. The last chapter is blank." }
+  ] },
+  { name: 'The Lost Ending', stops: [
+    { n: 'Riverside Steps', x: 80, y: 392, g: 'past', level: 1, need: 8,
+      title: 'The story begins',
+      pre: "Every autumn, Inkwater reads The Tale of the First Barge aloud on the bridge. This year Jack wants to be the reader, but the last chapter was washed blank in a flood long ago. Old Agnes on the river steps still remembers how the story begins, though she mixes up her past tense. Help her tell it right.",
+      post: "Agnes says the story was first written at the Old Mill, far upriver, where they still make paper by hand. Someone there might know the ending." },
+    { n: 'Willow Ferry', x: 212, y: 372, g: 'suffix', level: 1, need: 6,
+      title: 'Across the river',
+      pre: "The ferry keeper builds words the way he builds boats, by adding a piece on the end: ful, less, ly, er, ness and able. Answer him right and he'll take you across.",
+      post: "Halfway across, the ferry keeper hums a tune from the story. He knows the middle, but not the end." },
+    { n: 'Gossip Market', x: 318, y: 306, g: 'fact', level: 1, need: 8,
+      title: 'The truth sorted out',
+      pre: "Everyone at the market has something to say, and not all of it is true. Sort the facts, which can be checked, from the opinions, which are what somebody thinks or feels.",
+      post: "One fact stands out: the story was written by a miller's apprentice, about Jack's age." },
+    { n: 'Idiom Inn', x: 222, y: 236, g: 'idiom', level: 1, need: 6,
+      title: 'A room for the night',
+      pre: "The innkeeper never says anything plainly. She talks in idioms, sayings that mean something different from their words. Work out what she means and she'll give you a room for the night.",
+      post: "Over supper the innkeeper says the apprentice ran off to sea before the story was finished. Nobody ever learned how it ended." },
+    { n: 'Measure Meadow', x: 92, y: 198, g: 'compare', level: 1, need: 8,
+      title: 'The farmers agree',
+      pre: "Two farmers argue all day about whose pumpkin is bigger and whose barn is oldest. Use the right word to settle each argument.",
+      post: "The farmers agree on one thing: the mill is just over the next hill, and it is the oldest building on the river." },
+    { n: 'The Weir', x: 170, y: 116, g: 'seq', level: 1, need: 5,
+      title: 'Back in order',
+      pre: "Pages from the mill's old notebooks were washed over the weir and came out in the wrong order. Put each set of events back in the order they happened.",
+      post: "The last page is in the apprentice's handwriting. It says: I will finish the story when I come home." },
+    { n: 'The Old Mill', x: 300, y: 74, g: 'context', level: 2, need: 8,
+      title: 'A new ending',
+      pre: "The apprentice never came home, so the ending was never written. Jack decides to write it himself, at the apprentice's old desk, and he wants every word to be right. Use the words around each new word to work out what it means.",
+      post: "On the night of the Story Festival, Jack stands on the bridge with the old book and reads the whole tale aloud, and then the ending he wrote, in which the barge comes home at last. Nobody can tell where the old words stop and the new ones begin. Ben cries a little and says it was the wind. A week later, a letter arrives from Quillmouth, the port where the river meets the sea. The Great Book Fair has heard about Jack's ending, and they want to hear it read." }
+  ] },
+  { name: 'The Book Fair', stops: [
+    { n: 'Comma Cove', x: 72, y: 392, g: 'comma', level: 1, need: 6,
+      title: 'The galley is stocked',
+      pre: "The Great Book Fair at Quillmouth has invited Jack to read his ending, and the Folio is going to sea for the first time. The cook is packing, but her lists have lost their commas and nobody can tell what to buy. Pick the list that is punctuated right.",
+      post: "The galley is stocked. Ben has hidden three apples under a cushion." },
+    { n: 'Chatter Wharf', x: 194, y: 398, g: 'quote', level: 1, need: 6,
+      title: 'Every word in its marks',
+      pre: "Everyone on the wharf is talking at once, and the harbor newspaper wants to print exactly what they said. Pick the line with the quotation marks and commas in the right places.",
+      post: "One sailor says the fair is three days' sail away, past Gull Island and through Mirror Bay." },
+    { n: 'Signal Rocks', x: 314, y: 346, g: 'pronoun', level: 1, need: 8,
+      title: 'The message is sent',
+      pre: "The signal tower spells messages with flags, and long names take too many flags. Swap the highlighted words for a pronoun so each message fits.",
+      post: "The flags send the news ahead to Quillmouth: they are coming." },
+    { n: 'Gull Island', x: 240, y: 262, g: 'agree', level: 1, need: 10,
+      title: 'The gulls are satisfied',
+      pre: "The gulls of Gull Island argue about everything, especially grammar. A verb has to match whoever is doing it: one gull flies, two gulls fly. Settle each argument fast, before they steal lunch.",
+      post: "The gulls let you pass, minus one sandwich." },
+    { n: 'Mirror Bay', x: 98, y: 226, g: 'simile', level: 1, need: 8,
+      title: 'The bay ripples',
+      pre: "Mirror Bay is so still that a poet rows out every night to write. She compares things in two ways. A simile uses like or as. A metaphor says one thing is another. Sort her lines.",
+      post: "The poet reads Jack's ending in her boat and says it is the first thing that has ever made the bay ripple." },
+    { n: 'Harbor Office', x: 182, y: 140, g: 'possess', level: 1, need: 8,
+      title: 'Every crate labeled',
+      pre: "At Quillmouth's harbor office, every crate must be labeled with who owns it. One owner gets an apostrophe and s. Many owners whose word already ends in s get just the apostrophe.",
+      post: "Through the office window you can see the fair: a hundred stalls of books under strings of lights." },
+    { n: 'Quillmouth Fair', x: 308, y: 80, g: 'conj', level: 2, need: 8,
+      title: 'The story finds its writer',
+      pre: "The tent is full and Jack's hands are shaking. Ben whispers that good readers join short sentences into long ones. Help Jack pick the right joining word in each line as he reads.",
+      post: "The tent is silent until the last word, and then it is very loud. Afterward an old sailor with ink-stained fingers asks where Jack found the story. Seventy years ago, he says, he was a miller's apprentice who began a tale and ran away to sea before he could finish it. He reads the ending twice, then asks if the Folio has room for one more passenger going home." }
+  ] },
+  { name: 'The Spring Library', stops: [
+    { n: 'Sea Chest', x: 70, y: 396, g: 'shade', level: 1, need: 6,
+      title: 'The logbooks are neat',
+      pre: "The old sailor's name is Walter, and he has brought his sea chest aboard. Inside are seventy years of logbooks and story beginnings, full of crossed-out words. Help Walter sort each set of words from weakest to strongest so Jack can copy them neatly.",
+      post: "At the bottom of the chest is a map Walter drew as a boy. It follows the river all the way to its source in the mountains, to a small square marked Spring Library. He never went. He always meant to." },
+    { n: 'Reed Marsh', x: 196, y: 380, g: 'multi', level: 1, need: 8,
+      title: 'Through the marsh',
+      pre: "The way to the mountains starts in the marsh, and the marsh guide uses words that have more than one meaning. Read each sentence to work out which meaning she means.",
+      post: "The guide points out a heron, then the path toward the sound of falling water." },
+    { n: 'Heron Falls', x: 318, y: 330, g: 'types', level: 1, need: 8,
+      title: 'The herons settle down',
+      pre: "The herons at the falls are noisy. Some tell, some ask, some give orders and some just exclaim. Sort their calls before they get any louder.",
+      post: "Above the falls, the river narrows into a deep gorge." },
+    { n: 'Echo Gorge', x: 230, y: 252, g: 'frag', level: 1, need: 8,
+      title: 'Out of the gorge',
+      pre: "In Echo Gorge, the walls swallow part of whatever you say. Listen to each line and decide whether it is a complete sentence or only a fragment.",
+      post: "Walter says the echo sounds exactly like his first drafts." },
+    { n: 'Roots Bridge', x: 100, y: 214, g: 'roots', level: 1, need: 8,
+      title: 'Across the bridge',
+      pre: "The old stone bridge is carved with word roots from Greek and Latin, the same roots that hide inside words we use every day. Match each root to a word that grew from it.",
+      post: "Ben reads every carving twice. Jack has to carry him off the bridge." },
+    { n: 'Cloud Lake', x: 196, y: 128, g: 'adverb', level: 1, need: 8,
+      title: 'The far shore',
+      pre: "Cloud Lake sits so high that clouds drift across the water. The ferry keeper only answers questions about how, when and where. Find the word in each sentence that tells you.",
+      post: "On the far shore, up a short path, is a small stone house with a carved sign: Spring Library." },
+    { n: 'The Spring Library', x: 312, y: 70, g: 'mainidea', level: 2, need: 6,
+      title: 'One story left, one story taken',
+      pre: "The Spring Library has no librarian. Travelers leave one story and take one home. To choose, you read the first paragraph of each and decide what it is mostly about. Walter wants to find the perfect one.",
+      post: "Walter places his story on the shelf: the beginning he wrote seventy years ago, and Jack's ending. Then Jack takes a notebook from his bag, writes a title on the first page and leaves it too. It is the first story that is all his own. On the way down the mountain, Walter mentions that his chest holds a few hundred more beginnings, if anyone is looking for endings. Jack is." }
+  ] }
+];
+let curCh = 0, timer = null, ac = null, sound = true, M = {};
+let P = { stars: CHAPTERS.map(c => c.stops.map(() => 0)) };
+try {
+  const saved = JSON.parse(localStorage.getItem('inkwater-journey'));
+  if (saved && Array.isArray(saved.stars)) P.stars = P.stars.map((row, c) => row.map((v, i) => Math.min(3, Math.max(0, (saved.stars[c] && saved.stars[c][i]) | 0))));
+} catch (e) {}
+function saveP() { try { localStorage.setItem('inkwater-journey', JSON.stringify(P)); } catch (e) {} }
+
+/* ---------- word banks ---------- */
+/* spelling: the right spelling first, then three common misspellings */
+const SPELL = {
+  0: [['cat', 'kat', 'cet', 'catt'], ['dog', 'dgo', 'dogg', 'dawg'], ['sun', 'sunn', 'sen', 'snu'], ['big', 'bigg', 'bik', 'bgi'],
+      ['the', 'teh', 'thu', 'da'], ['you', 'yu', 'yoo', 'uoy'], ['is', 'iz', 'si', 'ees'], ['play', 'pley', 'plai', 'paly'],
+      ['look', 'luk', 'lok', 'lokk'], ['red', 'rehd', 'redd', 'rde'], ['hop', 'hopp', 'hup', 'hpo'], ['bed', 'bedd', 'bde', 'behd'],
+      ['she', 'shee', 'sh', 'hse'], ['my', 'mi', 'mie', 'ym'], ['can', 'cann', 'kan', 'cna'], ['go', 'goe', 'og', 'gow']],
+  1: [['because', 'becuase', 'becaus', 'becos'], ['friend', 'freind', 'frend', 'friand'], ['said', 'sed', 'siad', 'saed'],
+      ['people', 'peeple', 'poeple', 'peopel'], ['would', 'woud', 'wuld', 'whould'], ['again', 'agen', 'agian', 'aggain'],
+      ['where', 'wher', 'whare', 'wheer'], ['every', 'evry', 'everey', 'evrey'], ['school', 'skool', 'shcool', 'scool'],
+      ['house', 'howse', 'hous', 'huose'], ['little', 'littel', 'litle', 'lettle'], ['answer', 'anser', 'ansewr', 'answr'],
+      ['water', 'wauter', 'watter', 'warter'], ['pretty', 'prety', 'pritty', 'prettey'], ['laugh', 'laff', 'lauf', 'laugth']],
+  2: [['beautiful', 'beutiful', 'beautifull', 'beatiful'], ['different', 'diffrent', 'diferent', 'differant'], ['library', 'libary', 'liberry', 'librery'],
+      ['surprise', 'suprise', 'surprize', 'serprise'], ['separate', 'seperate', 'seprate', 'separete'], ['tomorrow', 'tommorow', 'tomorow', 'tommorrow'],
+      ['believe', 'beleive', 'belive', 'beleve'], ['island', 'iland', 'islend', 'ilsand'], ['probably', 'probly', 'probally', 'probabley'],
+      ['exercise', 'excercise', 'exersize', 'exercize'], ['interesting', 'intresting', 'interisting', 'interestin'], ['calendar', 'calender', 'calandar', 'calander'],
+      ['necessary', 'neccessary', 'necesary', 'nessesary'], ['favorite', 'favrite', 'favorit', 'faverite'], ['government', 'goverment', 'guvernment', 'governmant']]
+};
+/* synonyms: the word, a word that means the same, then three that do not */
+const SYN = {
+  1: [['big', 'large', 'tiny', 'fast', 'loud'], ['happy', 'glad', 'sad', 'tired', 'hungry'], ['fast', 'quick', 'slow', 'quiet', 'small'],
+      ['small', 'little', 'huge', 'round', 'soft'], ['start', 'begin', 'finish', 'carry', 'sleep'], ['shout', 'yell', 'whisper', 'walk', 'sing'],
+      ['jump', 'leap', 'sit', 'crawl', 'read'], ['angry', 'mad', 'calm', 'sleepy', 'kind'], ['smart', 'clever', 'silly', 'tall', 'wet'],
+      ['scared', 'afraid', 'brave', 'hungry', 'bored'], ['tired', 'sleepy', 'awake', 'lucky', 'loud'], ['shut', 'close', 'open', 'push', 'drop'],
+      ['gift', 'present', 'box', 'party', 'card'], ['rock', 'stone', 'sand', 'leaf', 'river']],
+  2: [['enormous', 'gigantic', 'miniature', 'fragile', 'ancient'], ['brave', 'courageous', 'timid', 'clumsy', 'polite'], ['ancient', 'old', 'modern', 'broken', 'hidden'],
+      ['difficult', 'hard', 'easy', 'quiet', 'early'], ['rapid', 'swift', 'sluggish', 'gentle', 'narrow'], ['gloomy', 'dismal', 'cheerful', 'crowded', 'spicy'],
+      ['famous', 'well-known', 'unknown', 'wealthy', 'curious'], ['weary', 'exhausted', 'energetic', 'angry', 'honest'], ['discover', 'find', 'hide', 'lose', 'borrow'],
+      ['silent', 'quiet', 'noisy', 'sudden', 'empty'], ['delighted', 'thrilled', 'miserable', 'puzzled', 'nervous'], ['error', 'mistake', 'answer', 'reward', 'signal'],
+      ['vanish', 'disappear', 'appear', 'wander', 'stumble'], ['frigid', 'freezing', 'scorching', 'damp', 'stormy']]
+};
+/* antonyms: the word, its opposite, then three that are not opposites (often one means the same, as a trap) */
+const ANT = {
+  1: [['hot', 'cold', 'warm', 'wet', 'red'], ['full', 'empty', 'heavy', 'round', 'packed'], ['early', 'late', 'soon', 'first', 'quick'],
+      ['loud', 'quiet', 'noisy', 'happy', 'deep'], ['day', 'night', 'sun', 'week', 'morning'], ['happy', 'sad', 'glad', 'kind', 'busy'],
+      ['wet', 'dry', 'damp', 'cold', 'soft'], ['hard', 'soft', 'tough', 'high', 'heavy'], ['win', 'lose', 'play', 'beat', 'try'],
+      ['push', 'pull', 'shove', 'lift', 'kick'], ['first', 'last', 'early', 'next', 'best'], ['open', 'shut', 'wide', 'big', 'new']],
+  2: [['ancient', 'modern', 'old', 'broken', 'famous'], ['generous', 'selfish', 'kind', 'wealthy', 'honest'], ['brave', 'cowardly', 'bold', 'polite', 'clever'],
+      ['rough', 'smooth', 'bumpy', 'heavy', 'sharp'], ['shallow', 'deep', 'narrow', 'clear', 'wide'], ['arrive', 'depart', 'reach', 'enter', 'wait'],
+      ['expand', 'shrink', 'grow', 'stretch', 'break'], ['victory', 'defeat', 'triumph', 'battle', 'prize'], ['always', 'never', 'often', 'forever', 'soon'],
+      ['whisper', 'shout', 'murmur', 'speak', 'listen'], ['include', 'exclude', 'contain', 'share', 'choose'], ['frequent', 'rare', 'common', 'quick', 'regular'],
+      ['accept', 'refuse', 'receive', 'allow', 'hold'], ['ascend', 'descend', 'climb', 'rise', 'wander']]
+};
+/* parts of speech: |n noun, |v verb, |a adjective. Untagged words are other kinds. A full stop is added at the end. */
+const POS = [
+  'The old|a barge|n floated|v down the quiet|a canal|n',
+  'A tiny|a moth|n landed|v on the dusty|a shelf|n',
+  'The brave|a girl|n climbed|v the tall|a ladder|n',
+  'My little|a brother|n painted|v a green|a boat|n',
+  'Hungry|a ducks|n chased|v the soggy|a bread|n',
+  'The librarian|n stamped|v the new|a books|n',
+  'Bright|a lamps|n glowed|v along the narrow|a street|n',
+  'A cold|a wind|n shook|v the wooden|a bridge|n',
+  'The clever|a crow|n hid|v a shiny|a button|n',
+  'Grandpa|n baked|v sweet|a bread|n for the hungry|a sailors|n',
+  'The sleepy|a cat|n stretched|v on the warm|a rug|n',
+  'Loud|a bells|n rang|v over the busy|a town|n'
+];
+const TAGS = { n: ['noun', 'a naming word for a person, place, animal or thing'], v: ['verb', 'a doing word'], a: ['adjective', 'a describing word'] };
+/* end marks */
+const ENDS = {
+  '.': ['The barge is tied up by the bridge', 'Ben likes books with maps in them', 'The bakery opens at seven', 'Rain fell on the canal all night', 'Our library has a red door', 'The moths flew toward the lamp'],
+  '?': ['Where did the moths go', 'Can you read this page', 'Who left the gate open', 'Do bookworms ever sleep', 'What time does the bell ring', 'Is the bridge open today'],
+  '!': ['Watch out for that wave', 'Hooray, we found the missing page', 'What a huge storm that was', 'Ouch, that pot is hot', 'Wow, the whole sky is glowing', 'Help, the boat is sinking']
+};
+/* rhymes: y rhymes with the word, no looks or sounds close but does not */
+const RHYME = [
+  { w: 'cake', y: ['lake', 'break', 'steak', 'ache', 'shake', 'snake'], no: ['back', 'cook', 'cape', 'kite', 'cat'] },
+  { w: 'boat', y: ['coat', 'note', 'wrote', 'float', 'goat', 'throat'], no: ['boot', 'bat', 'bought', 'bet', 'book'] },
+  { w: 'bear', y: ['chair', 'hair', 'where', 'care', 'pear', 'stair'], no: ['hear', 'near', 'beer', 'bar', 'bird'] },
+  { w: 'blue', y: ['shoe', 'through', 'two', 'flew', 'true', 'chew'], no: ['blow', 'bless', 'blob', 'bluff', 'flow'] },
+  { w: 'night', y: ['kite', 'bite', 'white', 'light', 'write', 'height'], no: ['eight', 'knit', 'net', 'nut', 'nest'] },
+  { w: 'green', y: ['bean', 'clean', 'seen', 'mean', 'queen', 'machine'], no: ['grin', 'groan', 'gain', 'glen', 'grain'] },
+  { w: 'rain', y: ['plane', 'train', 'chain', 'lane', 'vein', 'brain'], no: ['ran', 'run', 'rail', 'ruin', 'grin'] },
+  { w: 'book', y: ['look', 'cook', 'hook', 'took', 'shook', 'brook'], no: ['back', 'boot', 'bake', 'spook', 'block'] },
+  { w: 'sky', y: ['fly', 'cry', 'pie', 'high', 'eye', 'buy'], no: ['ski', 'sea', 'say', 'skip', 'sock'] },
+  { w: 'moth', y: ['cloth', 'broth', 'froth'], no: ['mother', 'both', 'moss', 'math', 'mouth'] },
+  { w: 'word', y: ['bird', 'heard', 'third', 'herd', 'blurred'], no: ['sword', 'ward', 'wood', 'worm', 'wore'] },
+  { w: 'town', y: ['down', 'crown', 'brown', 'frown', 'gown', 'noun'], no: ['tone', 'torn', 'tan', 'own', 'blown'] }
+];
+/* sentences to rebuild: only one sensible order, with the capital and end mark on the tiles */
+const BUILD = {
+  1: ['The moths flew home.', 'Ben reads every book.', 'Our barge is painted red.', 'The bell rang at noon.', 'Ducks swim under the bridge.',
+      'Please close the gate.', 'Can you find the page?', 'The lamps glow at night.'],
+  2: ['We sailed past the bakery.', 'My friend likes funny poems.', 'The dictionary is very heavy.', 'Little moths nibble the paper.',
+      'Where did the moths go?', 'The baker gave us warm bread.', 'Rosa locked the library door.', 'Who wrote this old poem?']
+};
+
+/* grade word lists (CA ELA): with a grade picked, the spelling, synonym and antonym stops use that grade's own list */
+SPELL.g = {
+  K: SPELL[0],
+  1: [['make', 'maek', 'mayk', 'mak'], ['ship', 'shipp', 'shep', 'shiip'], ['they', 'thay', 'tha', 'thei'], ['was', 'wuz', 'woz', 'wass'],
+      ['come', 'kum', 'com', 'comm'], ['when', 'wen', 'whn', 'whenn'], ['jump', 'jumpp', 'jmp', 'jupm'], ['ride', 'ryde', 'ried', 'rde'],
+      ['what', 'wat', 'whut', 'whta'], ['have', 'hav', 'haev', 'hafe'], ['that', 'tht', 'thatt', 'dat'], ['home', 'hom', 'hoem', 'hoam'],
+      ['fish', 'fesh', 'fich', 'fihs'], ['there', 'thare', 'ther', 'thier'], ['from', 'frum', 'frem', 'fromm'], ['green', 'grean', 'gren', 'grene']],
+  2: [['rain', 'rane', 'rayn', 'rian'], ['boat', 'bote', 'boet', 'bowt'], ['night', 'nite', 'nigth', 'nihgt'], ['happy', 'hapy', 'happey', 'hapee'],
+      ['jumped', 'jumpt', 'jumpd', 'jumpped'], ['running', 'runing', 'runnin', 'runeing'], ['bird', 'burd', 'berd', 'brid'], ['first', 'ferst', 'furst', 'frist'],
+      ['badge', 'bage', 'badj', 'bajde'], ['coin', 'coyn', 'coen', 'koin'], ['enough', 'enuf', 'enogh', 'inuff'], ['carry', 'karry', 'cary', 'carrey'],
+      ['light', 'liet', 'lihgt', 'ligth'], ['kitten', 'kiten', 'kittin', 'kittan'], ['always', 'allways', 'alwas', 'olways'], ['window', 'windo', 'windoe', 'windw']],
+  3: [['happily', 'happyly', 'hapily', 'happilly'], ['stopped', 'stoped', 'stopt', 'stopd'], ['making', 'makeing', 'makin', 'maiking'], ['cities', 'citys', 'cityes', 'sities'],
+      ['careful', 'carefull', 'carful', 'kareful'], ['really', 'realy', 'reely', 'rilly'], ['friendly', 'freindly', 'frendly', 'friendley'], ['thought', 'thot', 'thougt', 'thougth'],
+      ['busy', 'bizzy', 'buisy', 'bizy'], ['caught', 'cought', 'caugt', 'cawt'], ['writing', 'writting', 'riting', 'wrighting'], ['sentence', 'sentance', 'sentense', 'sintence'],
+      ['heavy', 'hevy', 'heavey', 'hevvy'], ['guess', 'gess', 'guss', 'guesse'], ['quiet', 'quiat', 'kwiet', 'queit'], ['early', 'erly', 'earley', 'urly']],
+  4: [['beautiful', 'beutiful', 'beautifull', 'beatiful'], ['different', 'diffrent', 'diferent', 'differant'], ['surprise', 'suprise', 'surprize', 'serprise'], ['believe', 'beleive', 'belive', 'beleve'],
+      ['library', 'libary', 'liberry', 'librery'], ['favorite', 'favrite', 'favorit', 'faverite'], ['tomorrow', 'tommorow', 'tomorow', 'tommorrow'], ['island', 'iland', 'islend', 'ilsand'],
+      ['probably', 'probly', 'probally', 'probabley'], ['interesting', 'intresting', 'interisting', 'interestin'], ['through', 'thru', 'throgh', 'thruogh'], ['knowledge', 'knowlege', 'nolledge', 'knowladge'],
+      ['height', 'hieght', 'hight', 'heighth'], ['weird', 'wierd', 'weerd', 'wiered'], ['receive', 'recieve', 'receeve', 'resieve'], ['minute', 'minit', 'minnute', 'minnit']],
+  5: [['separate', 'seperate', 'seprate', 'separete'], ['necessary', 'neccessary', 'necesary', 'nessesary'], ['government', 'goverment', 'guvernment', 'governmant'], ['calendar', 'calender', 'calandar', 'calander'],
+      ['exercise', 'excercise', 'exersize', 'exercize'], ['definitely', 'definately', 'definitly', 'defenitely'], ['environment', 'enviroment', 'environmint', 'envirnment'], ['embarrass', 'embarass', 'embaress', 'embarras'],
+      ['restaurant', 'resturant', 'restaraunt', 'restarant'], ['occasion', 'ocassion', 'occassion', 'ocasion'], ['opportunity', 'oppurtunity', 'oportunity', 'opportunaty'], ['achieve', 'acheive', 'acheve', 'achive'],
+      ['rhythm', 'rythm', 'rhythem', 'rhytm'], ['privilege', 'priviledge', 'privelege', 'privilage'], ['guarantee', 'garantee', 'guarentee', 'gaurantee'], ['conscience', 'concience', 'consience', 'conscence']]
+};
+SYN.g = {
+  K: [['big', 'huge', 'small', 'red', 'wet'], ['glad', 'happy', 'sad', 'cold', 'tall'], ['fast', 'quick', 'slow', 'soft', 'old'], ['jump', 'hop', 'sit', 'eat', 'sleep'],
+      ['yell', 'shout', 'whisper', 'read', 'draw'], ['look', 'see', 'hear', 'run', 'cook'], ['mad', 'angry', 'happy', 'wet', 'new'], ['small', 'little', 'big', 'hot', 'loud'],
+      ['sick', 'ill', 'well', 'fast', 'blue'], ['shut', 'close', 'open', 'cut', 'dig'], ['grin', 'smile', 'frown', 'cry', 'nap'], ['cold', 'chilly', 'hot', 'sad', 'pink']],
+  1: [['look', 'glance', 'listen', 'throw', 'sleep'], ['talk', 'speak', 'swim', 'climb', 'eat'], ['toss', 'throw', 'catch', 'hide', 'wash'], ['quiet', 'silent', 'loud', 'sticky', 'tall'],
+      ['shut', 'close', 'open', 'paint', 'wash'], ['start', 'begin', 'finish', 'carry', 'sleep'], ['rock', 'stone', 'sand', 'leaf', 'river'], ['gift', 'present', 'box', 'party', 'card'],
+      ['scared', 'afraid', 'brave', 'hungry', 'bored'], ['tired', 'sleepy', 'awake', 'lucky', 'loud'], ['smart', 'clever', 'silly', 'tall', 'wet'], ['shout', 'yell', 'whisper', 'walk', 'sing']],
+  2: [['thin', 'slender', 'thick', 'loud', 'brave'], ['toss', 'throw', 'grab', 'drop', 'keep'], ['glad', 'happy', 'grumpy', 'sleepy', 'late'], ['grab', 'snatch', 'release', 'share', 'fold'],
+      ['shiny', 'bright', 'dull', 'soft', 'empty'], ['giggle', 'laugh', 'cry', 'sneeze', 'frown'], ['wet', 'damp', 'dry', 'hot', 'tall'], ['tiny', 'small', 'huge', 'round', 'loud'],
+      ['fast', 'rapid', 'slow', 'gentle', 'heavy'], ['mend', 'fix', 'break', 'wash', 'find'], ['stare', 'gaze', 'blink', 'yawn', 'wave'], ['huge', 'giant', 'tiny', 'quiet', 'smooth']],
+  3: [['sure', 'certain', 'doubtful', 'sleepy', 'hungry'], ['worried', 'anxious', 'calm', 'noisy', 'shiny'], ['curious', 'interested', 'bored', 'cloudy', 'heavy'], ['calm', 'peaceful', 'upset', 'noisy', 'sticky'],
+      ['proud', 'pleased', 'ashamed', 'soggy', 'early'], ['guess', 'suppose', 'know', 'spill', 'borrow'], ['upset', 'unhappy', 'cheerful', 'wooden', 'loud'], ['confused', 'puzzled', 'sure', 'dusty', 'late'],
+      ['nervous', 'jittery', 'relaxed', 'hungry', 'tall'], ['grateful', 'thankful', 'rude', 'windy', 'short'], ['eager', 'keen', 'unwilling', 'frozen', 'plain'], ['frightened', 'scared', 'fearless', 'sleepy', 'round']],
+  4: [['enormous', 'gigantic', 'miniature', 'fragile', 'ancient'], ['brave', 'courageous', 'timid', 'clumsy', 'polite'], ['difficult', 'hard', 'easy', 'quiet', 'early'], ['gloomy', 'dismal', 'cheerful', 'crowded', 'spicy'],
+      ['famous', 'well-known', 'unknown', 'wealthy', 'curious'], ['discover', 'find', 'hide', 'lose', 'borrow'], ['silent', 'quiet', 'noisy', 'sudden', 'empty'], ['error', 'mistake', 'answer', 'reward', 'signal'],
+      ['vanish', 'disappear', 'appear', 'wander', 'stumble'], ['ancient', 'old', 'modern', 'broken', 'hidden'], ['delighted', 'thrilled', 'miserable', 'puzzled', 'nervous'], ['weary', 'exhausted', 'energetic', 'angry', 'honest']],
+  5: [['rapid', 'swift', 'sluggish', 'gentle', 'narrow'], ['frigid', 'freezing', 'scorching', 'damp', 'stormy'], ['abundant', 'plentiful', 'scarce', 'fragile', 'silent'], ['reluctant', 'unwilling', 'eager', 'clever', 'noisy'],
+      ['conceal', 'hide', 'reveal', 'borrow', 'repair'], ['observe', 'watch', 'ignore', 'build', 'swallow'], ['fortunate', 'lucky', 'unlucky', 'curious', 'modest'], ['generous', 'giving', 'selfish', 'sleepy', 'famous'],
+      ['precise', 'exact', 'careless', 'gentle', 'hollow'], ['tranquil', 'peaceful', 'chaotic', 'dusty', 'ancient'], ['assist', 'help', 'hinder', 'borrow', 'whisper'], ['vivid', 'bright', 'dull', 'heavy', 'brief']]
+};
+ANT.g = {
+  K: [['hot', 'cold', 'warm', 'wet', 'red'], ['big', 'small', 'huge', 'red', 'fun'], ['up', 'down', 'top', 'jump', 'sun'], ['in', 'out', 'into', 'cat', 'hop'],
+      ['yes', 'no', 'sure', 'sun', 'big'], ['wet', 'dry', 'damp', 'cold', 'soft'], ['day', 'night', 'sun', 'week', 'morning'], ['go', 'stop', 'run', 'walk', 'see'],
+      ['happy', 'sad', 'glad', 'kind', 'busy'], ['fast', 'slow', 'quick', 'red', 'tall'], ['open', 'shut', 'wide', 'big', 'new'], ['push', 'pull', 'shove', 'lift', 'kick']],
+  1: [['full', 'empty', 'heavy', 'round', 'packed'], ['early', 'late', 'soon', 'first', 'quick'], ['loud', 'quiet', 'noisy', 'happy', 'deep'], ['hard', 'soft', 'tough', 'high', 'heavy'],
+      ['win', 'lose', 'play', 'beat', 'try'], ['first', 'last', 'early', 'next', 'best'], ['young', 'old', 'little', 'new', 'kind'], ['light', 'dark', 'bright', 'lamp', 'soft'],
+      ['clean', 'dirty', 'neat', 'wash', 'new'], ['above', 'below', 'over', 'top', 'near'], ['give', 'take', 'share', 'hand', 'send'], ['laugh', 'cry', 'giggle', 'sing', 'jump']],
+  2: [['tall', 'short', 'high', 'long', 'wide'], ['thick', 'thin', 'wide', 'heavy', 'soft'], ['awake', 'asleep', 'alert', 'tired', 'calm'], ['smooth', 'rough', 'flat', 'soft', 'shiny'],
+      ['remember', 'forget', 'recall', 'learn', 'think'], ['buy', 'sell', 'pay', 'shop', 'get'], ['strong', 'weak', 'tough', 'big', 'fast'], ['entrance', 'exit', 'door', 'gate', 'hall'],
+      ['lend', 'borrow', 'give', 'keep', 'pay'], ['crooked', 'straight', 'bent', 'long', 'thin'], ['noisy', 'silent', 'loud', 'busy', 'tiny'], ['float', 'sink', 'drift', 'swim', 'fly']],
+  3: [['brave', 'cowardly', 'bold', 'polite', 'clever'], ['rough', 'smooth', 'bumpy', 'heavy', 'sharp'], ['shallow', 'deep', 'narrow', 'clear', 'wide'], ['arrive', 'depart', 'reach', 'enter', 'wait'],
+      ['always', 'never', 'often', 'forever', 'soon'], ['whisper', 'shout', 'murmur', 'speak', 'listen'], ['danger', 'safety', 'risk', 'warning', 'fear'], ['ancient', 'modern', 'old', 'broken', 'famous'],
+      ['expensive', 'cheap', 'costly', 'shiny', 'rare'], ['polite', 'rude', 'kind', 'quiet', 'proud'], ['healthy', 'sick', 'strong', 'fit', 'tired'], ['frown', 'smile', 'scowl', 'blink', 'yawn']],
+  4: [['generous', 'selfish', 'kind', 'wealthy', 'honest'], ['expand', 'shrink', 'grow', 'stretch', 'break'], ['victory', 'defeat', 'triumph', 'battle', 'prize'], ['include', 'exclude', 'contain', 'share', 'choose'],
+      ['frequent', 'rare', 'common', 'quick', 'regular'], ['accept', 'refuse', 'receive', 'allow', 'hold'], ['ascend', 'descend', 'climb', 'rise', 'wander'], ['permanent', 'temporary', 'lasting', 'solid', 'famous'],
+      ['visible', 'hidden', 'seen', 'clear', 'bright'], ['maximum', 'minimum', 'most', 'largest', 'total'], ['innocent', 'guilty', 'blameless', 'quiet', 'young'], ['complex', 'simple', 'complicated', 'modern', 'useful']],
+  5: [['abundant', 'scarce', 'plentiful', 'lively', 'ancient'], ['conceal', 'reveal', 'hide', 'cover', 'borrow'], ['optimistic', 'pessimistic', 'hopeful', 'cheerful', 'careful'], ['reluctant', 'eager', 'unwilling', 'gentle', 'silent'],
+      ['vertical', 'horizontal', 'upright', 'tall', 'curved'], ['hostile', 'friendly', 'unfriendly', 'angry', 'distant'], ['transparent', 'opaque', 'clear', 'shiny', 'fragile'], ['minor', 'major', 'small', 'slight', 'early'],
+      ['voluntary', 'required', 'optional', 'free', 'helpful'], ['ally', 'enemy', 'friend', 'partner', 'leader'], ['artificial', 'natural', 'fake', 'plastic', 'modern'], ['brief', 'lengthy', 'short', 'quick', 'simple']]
+};
+/* the standard each grade's list follows */
+const GSTD = {
+  spell: { K: 'RF.K.3c', 1: 'L.1.2d', 2: 'L.2.2d', 3: 'L.3.2e', 4: 'L.4.2d', 5: 'L.5.2e' },
+  syn: { K: 'L.K.5d', 1: 'L.1.5d', 2: 'L.2.5b', 3: 'L.3.5c', 4: 'L.4.5c', 5: 'L.5.5c' },
+  ant: { K: 'L.K.5b', 1: 'L.K.5b', 2: 'L.K.5b', 3: 'L.K.5b', 4: 'L.4.5c', 5: 'L.5.5c' }
+};
+
+/* ---------- sound ---------- */
+function initSound() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function beep(freq, len, type) {
+  if (!sound || !ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + len);
+  } catch (e) {}
+}
+$('#snd').onclick = e => {
+  sound = !sound;
+  e.currentTarget.textContent = sound ? 'Sound on' : 'Sound off';
+  e.currentTarget.setAttribute('aria-pressed', sound);
+};
+const gsel = $('#grade');
+gsel.innerHTML = '<option value="">Any grade</option>' + GRADES.map(g => '<option value="' + g.id + '">' + g.name + '</option>').join('');
+gsel.value = GR ? GR.id : '';
+gsel.onchange = () => { GR = GRADES.find(x => x.id === gsel.value) || null; try { localStorage.setItem('inkwater-grade', gsel.value); } catch (e) {} if ($('#panel') && $('.stop.sel')) pick(+$('.stop.sel').dataset.i); };
+
+/* ---------- art (all drawn here as SVG) ---------- */
+function stars(n, w, h) {
+  let s = '';
+  for (let i = 0; i < n; i++) s += '<circle class="tw" cx="' + R(4, w - 4) + '" cy="' + R(4, h) + '" r="' + (Math.random() * 1.1 + 0.4).toFixed(1) + '" style="animation-delay:-' + (Math.random() * 4).toFixed(1) + 's"/>';
+  return s;
+}
+const DUSK = '<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6577"/><stop offset=".62" stop-color="#7fb0ad"/><stop offset="1" stop-color="#f2c48d"/></linearGradient></defs>';
+function sky(w, h) { return DUSK + '<rect width="' + w + '" height="' + h + '" fill="url(#dusk)"/>' + stars(10, w, h * 0.3) + '<circle cx="' + (w - 60) + '" cy="40" r="15" fill="#f5efe2"/>'; }
+function water(y, w, h) {
+  let s = '<rect y="' + y + '" width="' + w + '" height="' + (h - y) + '" fill="#2f8196"/><rect y="' + y + '" width="' + w + '" height="5" fill="#c9b48a"/>';
+  for (let i = 0; i < 9; i++) s += '<path d="M' + R(0, w - 30) + ' ' + R(y + 10, h - 4) + 'h' + R(14, 30) + '" stroke="#8fd0d8" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>';
+  return s;
+}
+const SPINES = ['#e07a5f', '#3d8fa6', '#f2cc8f', '#81b29a', '#9b6fb0', '#e3a857', '#5f9ea0', '#d1495b', '#f5efe2'];
+function shelves(rows, top, gap) {
+  let s = '<rect width="400" height="300" fill="#7a5640"/>';
+  for (let r = 0; r < rows; r++) {
+    const y = top + r * gap; let x = 6;
+    while (x < 390) { const w = R(9, 16), h = R(gap - 30, gap - 14); s += '<rect x="' + x + '" y="' + (y - h) + '" width="' + w + '" height="' + h + '" fill="' + pick1(SPINES) + '" stroke="#3a2a22" stroke-width="1"/>'; x += w + 1; if (Math.random() < 0.08) x += 18; }
+    s += '<rect x="0" y="' + y + '" width="400" height="9" fill="#c08a5a"/><rect x="0" y="' + (y + 9) + '" width="400" height="3" fill="#5a3a2a"/>';
+  }
+  return s;
+}
+function room(wall) {
+  return '<rect width="400" height="300" fill="' + (wall || '#a0745a') + '"/><g fill="#000" opacity=".06">' + [20, 80, 140, 200, 260, 320, 380].map(x => '<rect x="' + x + '" width="22" height="300"/>').join('') + '</g>';
+}
+function windowPane(x, y) {
+  return '<g transform="translate(' + x + ' ' + y + ')"><rect x="-4" y="-4" width="88" height="98" rx="44" fill="#5a3a2a"/>' + '<rect width="80" height="90" rx="40" fill="#7fb0ad"/>' +
+    '<circle cx="56" cy="30" r="9" fill="#f5efe2"/><path d="M40 0v90M0 50h80" stroke="#5a3a2a" stroke-width="4"/></g>';
+}
+function house(x, y, w, h, col, lit) {
+  return '<g transform="translate(' + x + ' ' + y + ')"><rect x="0" y="' + -h + '" width="' + w + '" height="' + h + '" fill="' + col + '" stroke="#2a2030" stroke-width="1.5"/>' +
+    '<polygon points="-3,' + -h + ' ' + (w + 3) + ',' + -h + ' ' + w / 2 + ',' + (-h - w * 0.5) + '" fill="#2a2030"/>' +
+    '<rect x="' + (w * 0.3) + '" y="' + (-h * 0.72) + '" width="' + w * 0.4 + '" height="' + h * 0.3 + '" fill="' + (lit ? '#efb64a' : '#173c43') + '"/>' +
+    '<rect x="' + (w * 0.2) + '" y="' + (-h * 0.3) + '" width="' + w * 0.6 + '" height="' + h * 0.18 + '" fill="#f5efe2" opacity=".75"/></g>';
+}
+function street(y, count, lit) {
+  const cols = ['#d1495b', '#3d8fa6', '#e3a857', '#9b6fb0', '#81b29a', '#e07a5f'];
+  let s = '';
+  for (let i = 0; i < count; i++) s += house(4 + i * (400 / count), y, 400 / count - 12, R(46, 72), cols[i % cols.length], lit && i % 2 === 0);
+  return s;
+}
+/* The Folio: the library barge. */
+function bargeArt() {
+  return '<path d="M-28 0h56q-6 10-14 10h-28q-8 0-14-10z" fill="#7a4a3a"/><rect x="-18" y="-12" width="26" height="12" rx="2" fill="#f5efe2"/>' +
+    '<rect x="-14" y="-9" width="6" height="5" fill="#efb64a"/><rect x="-4" y="-9" width="6" height="5" fill="#efb64a"/>' +
+    '<rect x="-20" y="-14" width="30" height="3" fill="#f0808c"/><path d="M18 0v-14" stroke="#a3bdb8" stroke-width="2"/><circle class="glow" cx="18" cy="-16" r="3.5" fill="#efb64a"/>';
+}
+function barge(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="bob">' + bargeArt() + '</g></g>'; }
+/* A paper moth from the Blot. */
+function moth(x, y, s, id) {
+  return '<g' + (id ? ' id="' + id + '"' : '') + ' transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="bob" style="animation-delay:-' + (x % 5) * 0.4 + 's"><g class="flap">' +
+    '<path d="M0 0C-12-14-22-8-18 2C-22 8-12 14 0 4C12 14 22 8 18 2C22-8 12-14 0 0z" fill="#f5efe2" stroke="#a3bdb8" stroke-width="1"/>' +
+    '<path d="M-14-2h8M-15 3h9M6-2h8M6 3h9" stroke="#8a9a98" stroke-width="1"/></g><ellipse rx="2" ry="6" fill="#3a2f3a"/></g></g>';
+}
+/* Ben: the library's bookworm, in spectacles. */
+function margin(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="bob"><path d="M-22 0q6-12 12 0t12 0t12 0" fill="none" stroke="#8ccfae" stroke-width="9" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="-6" r="9" fill="#8ccfae"/><circle cx="9" cy="-8" r="4" fill="none" stroke="#1f2a2c" stroke-width="1.6"/><circle cx="17" cy="-8" r="4" fill="none" stroke="#1f2a2c" stroke-width="1.6"/>' +
+    '<circle cx="9" cy="-8" r="1.3" fill="#1f2a2c"/><circle cx="17" cy="-8" r="1.3" fill="#1f2a2c"/></g></g>';
+}
+function bigBook(x, y, s, full) {
+  let lines = '';
+  if (full) for (let i = 0; i < 6; i++) lines += '<path d="M' + (-56 + (i % 2) * 0) + ' ' + (-30 + i * 9) + 'h44M12 ' + (-30 + i * 9) + 'h44" stroke="#8a9a98" stroke-width="2"/>';
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-70 18L0 26L70 18V-44L0-36L-70-44Z" fill="#7a4a3a"/>' +
+    '<path d="M-64 12Q-32 4 0 16V-36Q-32-48-64-40Z" fill="#f5efe2"/><path d="M64 12Q32 4 0 16V-36Q32-48 64-40Z" fill="#ece3cf"/>' + lines + '</g>';
+}
+function hero(kind) {
+  let inner, label;
+  if (kind === 'spring') {
+    label = 'Walter, Jack and Ben outside a small stone library high in the mountains under the stars';
+    inner = '<rect width="400" height="190" fill="#2a3a5a"/>' + stars(40, 400, 120) + peaks(190) + '<rect y="160" width="400" height="30" fill="#5a8a4a"/>' +
+      '<g transform="translate(220 160)"><rect x="-40" y="-46" width="80" height="46" fill="#a89a84" stroke="#2a2030" stroke-width="2"/><polygon points="-48,-46 48,-46 0,-76" fill="#7a4a3a"/>' +
+      '<rect x="-10" y="-30" width="20" height="30" fill="#efb64a" class="glow"/></g>' + oldSailor(120, 160, 1.1) + pip(160, 160, 1) + margin(300, 160, .8);
+  } else if (kind === 'sea') {
+    label = 'The library barge sailing out onto the open sea, with gulls overhead';
+    inner = sky(400, 190) + water(120, 400, 190) + barge(170, 150, 2.4) + gulls(4) + '<path d="M300 120q20-30 50-10t50 0V120z" fill="#7a7a8a"/>';
+  } else if (kind === 'reunion') {
+    label = 'Jack handing the old book to an old sailor under the lights of the book fair';
+    inner = '<rect width="400" height="190" fill="#2a3a5a"/>' + stars(16, 400, 80) + fairLights() + '<rect y="150" width="400" height="40" fill="#7a4a3a"/>' +
+      pip(160, 150, 1.3) + oldSailor(250, 150, 1.4) + '<rect x="186" y="96" width="34" height="22" fill="#f5efe2" stroke="#a3bdb8"/>' + margin(320, 150, .8);
+  } else if (kind === 'festival') {
+    label = 'Jack reading aloud on the bridge at the Story Festival, with lantern strings and boats gathered below';
+    let lights = '';
+    for (let i = 0; i < 14; i++) lights += '<circle class="glow" style="animation-delay:-' + (i % 4) * 0.3 + 's" cx="' + (14 + i * 28) + '" cy="' + (40 + Math.abs(7 - i) * 3) + '" r="4" fill="#efb64a"/>';
+    inner = sky(400, 190) + '<path d="M0 34Q200 70 400 34" fill="none" stroke="#3a2a22" stroke-width="1.5"/>' + lights + street(150, 6, true) + water(150, 400, 190) +
+      '<path d="M90 150Q200 70 310 150" fill="none" stroke="#c9b48a" stroke-width="16"/>' + pip(200, 104, 1.1) + '<rect x="186" y="78" width="28" height="18" fill="#f5efe2"/>' +
+      barge(80, 172, 1.2) + barge(320, 174, 1) + margin(250, 104, .6);
+  } else if (kind === 'pip') {
+    label = 'Jack and Ben reading together on the library barge by lamplight';
+    inner = sky(400, 190) + street(150, 6, true) + water(150, 400, 190) + barge(200, 156, 2.6) + pip(160, 150, 1) + margin(230, 144, .8) +
+      '<rect x="168" y="118" width="40" height="26" fill="#f5efe2" stroke="#a3bdb8"/>';
+  } else if (kind === 'win') {
+    label = 'The old dictionary open on its stand with paper moths flying back into its pages';
+    inner = sky(400, 190) + street(150, 6, true) + water(150, 400, 190) +
+      '<rect x="160" y="96" width="80" height="54" fill="#5a3a2a"/>' + bigBook(200, 92, 1.1, true) + moth(110, 50, .9) + moth(300, 40, .8) + moth(250, 76, .6) + margin(330, 140, .9);
+  } else if (kind === 'over') {
+    label = 'The library barge lost in a cloud of paper moths';
+    let m = '';
+    for (let i = 0; i < 14; i++) m += moth(R(20, 380), R(16, 140), (R(5, 10) / 10));
+    inner = '<rect width="400" height="190" fill="#3a5a64"/>' + street(150, 6, false) + water(150, 400, 190) + barge(200, 160, 2) + m;
+  } else {
+    label = 'A canal town of bookshops at night, the library barge on the water and paper moths in the sky';
+    inner = sky(400, 190) + street(150, 6, true) + water(150, 400, 190) + barge(150, 162, 2.1) + margin(240, 170, .8) + moth(290, 40, .9) + moth(330, 74, .7) + moth(240, 60, .6);
+  }
+  return '<svg class="hero" viewBox="0 0 400 190" role="img" aria-label="' + label + '">' + inner + '</svg>';
+}
+function backdrop(inner) {
+  return '<svg class="backdrop" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (inner || sky(400, 300)) + '</svg>';
+}
+
+/* ---------- shared plumbing ---------- */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function deck(arr) { let d = []; return () => { if (!d.length) d = shuffle(arr.slice()); return d.pop(); }; }
+const bank = b => (GR && b.g && b.g[GR.id]) ? b.g[GR.id] : (GR && GR.id === 'K' && b[0]) ? b[0] : S.level === 1 ? b[1] : b[2];
+function clearTimer() { clearTimeout(timer); timer = null; }
+function replay(el, cls) { el.classList.remove(cls); el.getBoundingClientRect(); el.classList.add(cls); }
+function hud(label) {
+  if (label !== undefined) $('#stage').textContent = label;
+  $('#score').textContent = S.score;
+  const m = $('#marks');
+  m.innerHTML = [0, 1, 2].map(i => '<i' + (i < S.lives ? '' : ' class="off"') + '></i>').join('');
+  m.setAttribute('aria-label', S.lives + ' bookmarks left');
+}
+function hit() {
+  S.streak++;
+  S.score += 10 * S.level + Math.min(S.streak - 1, 5) * 2;
+  beep(600 + Math.min(S.streak, 6) * 45, 0.15);
+  hud();
+}
+function miss() {               // returns true when the run is over
+  S.lives--; S.streak = 0;
+  beep(170, 0.25, 'square');
+  hud();
+  replay(screen, 'shake');
+  if (S.lives <= 0) { clearTimer(); over(); return true; }
+  return false;
+}
+/* Show the right answer after a miss: light it up for about a second (taps and keys wait), then go on. */
+let revealMark = null;
+function showRight(els, then) {
+  els = (Array.isArray(els) ? els : [els]).filter(Boolean);
+  clearTimer();
+  const mark = screen.firstElementChild;
+  revealMark = mark;
+  screen.querySelectorAll('.bar i').forEach(i => { i.style.animationPlayState = 'paused'; });
+  els.forEach(e => e.classList.add('right'));
+  setTimeout(() => {
+    els.forEach(e => e.classList.remove('right'));
+    if (revealMark === mark) revealMark = null;
+    if (mark && mark.isConnected) then();
+  }, 1000);
+}
+document.addEventListener('click', e => {
+  if (revealMark && revealMark.isConnected && screen.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+function rightBtn(el, ans) { return [...el.querySelectorAll('button')].find(b => b._v === ans); }
+/* a miss on a multiple-choice question: show the right button, then a fresh question */
+function wrongShow(ans, ask, before) {
+  return b => { if (b) b.disabled = true; if (!miss()) { if (before) before(); showRight(rightBtn($('#choices'), ans), () => { prNext(); ask(); }); } };
+}
+function fill(el, opts, ans, onRight, onWrong) {
+  el.innerHTML = '';
+  opts.forEach(v => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = v; b._v = v;
+    b.onclick = () => { if (v === ans) { hit(); onRight(); } else onWrong(b); };
+    el.append(b);
+  });
+}
+function buttons(el, actions) {
+  actions.forEach(([label, fn, alt]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'go' + (alt ? ' alt' : ''); b.textContent = label; b.onclick = fn;
+    el.append(b);
+  });
+}
+function card(kind, html, actions) {
+  clearTimer();
+  screen.innerHTML = '<div class="card">' + hero(kind) + html + '</div>';
+  buttons(screen.firstChild, actions);
+  screen.scrollTop = 0;
+}
+
+/* ---------- town map and story ---------- */
+const stops = () => CHAPTERS[curCh].stops;
+const myStars = () => P.stars[curCh];
+const frontier = () => { const i = myStars().indexOf(0); return i < 0 ? stops().length - 1 : i; };
+const chapterDone = c => P.stars[c][P.stars[c].length - 1] > 0;
+const GAMES = {
+  spell: { fn: gameSpell, topic: 'Spelling', goal: n => 'Mend ' + n + ' words',
+           how: n => 'A moth chewed a word out of the page. Pick the spelling that is right. Mend ' + n + ' words.' },
+  syn:   { fn: gameSyn, topic: 'Synonyms', goal: n => 'Catch ' + n + ' echoes',
+           how: n => 'Pick the word that means the same, before the echo fades. Catch ' + n + '.' },
+  ant:   { fn: gameAnt, topic: 'Antonyms', goal: n => 'Open the gates ' + n + ' times',
+           how: n => 'Pick the word that means the opposite. Watch out for words that mean the same. Open the gates ' + n + ' times.' },
+  pos:   { fn: gamePos, topic: 'Nouns, verbs and adjectives', goal: n => 'Sort ' + n + ' words',
+           how: n => 'A noun is a naming word, a verb is a doing word, and an adjective describes a noun. Tap the kind of word asked for. Sort ' + n + '.' },
+  end:   { fn: gameEnd, topic: 'End marks', goal: n => 'Light ' + n + ' lamps',
+           how: n => 'A full stop ends a telling sentence, a question mark ends an asking sentence, and an exclamation mark ends a sentence with strong feeling. Light ' + n + ' lamps.' },
+  rhyme: { fn: gameRhyme, topic: 'Rhyming words', goal: n => 'Ring ' + n + ' sets of bells',
+           how: n => 'Tap every bell with a word that rhymes, then press Ring the bells. Say each word out loud: the ending sounds matter, not the spelling. Ring ' + n + ' sets.' },
+  build: { fn: gameBuild, topic: 'Building sentences', goal: () => 'Call the words home',
+           how: n => 'Tap the words in order to make a sentence. The capital letter shows the first word and the end mark shows the last. Build ' + n + ' sentences.' },
+  abc:      { fn: gameABC, topic: 'Alphabetical order', goal: n => 'Sort ' + n + ' handfuls of cards',
+              how: n => 'Tap the cards from A to Z. When two words start with the same letter, look at the second letter, then the third. Sort ' + n + ' handfuls.' },
+  homo:     { fn: gameHomo, topic: 'Homophones', goal: n => 'Fix ' + n + ' signs',
+              how: n => 'Homophones sound the same but are spelled differently and mean different things. Read the whole sentence, then pick the one that fits. Fix ' + n + ' signs.' },
+  contr:    { fn: gameContr, topic: 'Contractions', goal: n => 'Match ' + n + ' signs',
+              how: n => 'A contraction squeezes two words into one, and the apostrophe goes where the letters were left out. Match ' + n + '.' },
+  compound: { fn: gameCompound, topic: 'Compound words', goal: n => 'Glue ' + n + ' words',
+              how: n => 'Pick the word that joins on to make one real word, like sun and flower making sunflower. Glue ' + n + ' words.' },
+  prefix:   { fn: gamePrefix, topic: 'Prefixes', goal: n => 'Earn ' + n + ' clues',
+              how: n => 'un and dis can mean not or the opposite, re means again, pre means before, and mis means wrongly. Earn ' + n + ' clues.' },
+  plural:   { fn: gamePlural, topic: 'Plurals', goal: n => 'Settle ' + n + ' arguments',
+              how: n => 'Most words add s or es, words ending in y often change to ies, and some words change completely. Settle ' + n + ' arguments.' },
+  proof:    { fn: gameProof, topic: 'Proofreading', goal: () => 'Stop the press',
+              how: n => 'Each line has one mistake: a spelling, a missing capital or a word that sounds right but is wrong. Tap it before the gold bar runs out. Fix ' + n + ' lines.' },
+  past:    { fn: gamePast, topic: 'Past tense', goal: n => 'Tell ' + n + ' lines of the story',
+             how: n => 'Many words add ed to show they already happened, but some change completely, like run to ran. Tell ' + n + ' lines.' },
+  suffix:  { fn: gameSuffix, topic: 'Suffixes', goal: n => 'Earn ' + n + ' crossings',
+             how: n => 'ful means full of, less means without, ly means in that way, er can mean a person who, ness means being, and able means can be. Earn ' + n + '.' },
+  fact:    { fn: gameFact, topic: 'Fact and opinion', goal: n => 'Sort ' + n + ' things people say',
+             how: n => 'A fact can be checked and proved true. An opinion is what someone thinks or feels, and words like best, nicest and should are clues. Sort ' + n + '.' },
+  idiom:   { fn: gameIdiom, topic: 'Idioms', goal: n => 'Understand ' + n + ' sayings',
+             how: n => 'An idiom means something different from its words. Think about when people say it, not what the words say. Understand ' + n + '.' },
+  compare: { fn: gameCompare, topic: 'Comparing words', goal: n => 'Settle ' + n + ' arguments',
+             how: n => 'Use er or more to compare two things, and est or most for three or more. Some words change completely, like good, better and best. Settle ' + n + '.' },
+  seq:     { fn: gameSeq, topic: 'Sequencing', goal: n => 'Sort ' + n + ' sets of pages',
+             how: n => 'Read all four events first, then tap them in the order they happened. Words like afterward and later are clues. Sort ' + n + ' sets.' },
+  context: { fn: gameContext, topic: 'Context clues', goal: () => 'Write the ending',
+             how: n => 'Read the whole sentence. The other words give clues to what the new word means. Work out ' + n + ' words before the gold bar runs out.' },
+  comma:   { fn: gameComma, topic: 'Commas in a list', goal: n => 'Fix ' + n + ' lists',
+             how: n => 'Put a comma after each thing in a list except the last, and a comma before the word and. Fix ' + n + ' lists.' },
+  quote:   { fn: gameQuote, topic: 'Quotation marks', goal: n => 'Print ' + n + ' lines',
+             how: n => 'Quotation marks go around the exact words someone says. The comma, question mark or full stop goes inside them. Print ' + n + ' lines.' },
+  pronoun: { fn: gamePronoun, topic: 'Pronouns', goal: n => 'Send ' + n + ' messages',
+             how: n => 'A pronoun takes the place of a noun: he, she, it, we and they do the action, and him, her, it, us and them have it done to them. Send ' + n + ' messages.' },
+  agree:   { fn: gameAgree, topic: 'Verbs that match', goal: n => 'Settle ' + n + ' arguments',
+             how: n => 'One person or thing usually takes a verb ending in s. Two or more take the verb without s. Settle ' + n + ' before the gold bar runs out.' },
+  simile:  { fn: gameSimile, topic: 'Similes and metaphors', goal: n => 'Sort ' + n + ' lines',
+             how: n => 'If the line compares using like or as, it is a simile. If it says one thing is another, it is a metaphor. Sort ' + n + ' lines.' },
+  possess: { fn: gamePossess, topic: 'Possessive apostrophes', goal: n => 'Label ' + n + ' crates',
+             how: n => 'Add an apostrophe and s for one owner. For more than one owner ending in s, add only the apostrophe. Plurals without s, like children, add an apostrophe and s. Label ' + n + '.' },
+  conj:    { fn: gameConj, topic: 'Joining words', goal: () => 'Read at the fair',
+             how: n => 'and adds more, but shows a difference, so tells what happened next as a result, and because gives a reason. Read ' + n + ' lines before the gold bar runs out.' },
+  shade:    { fn: gameShade, topic: 'Shades of meaning', goal: n => 'Sort ' + n + ' sets of words',
+              how: n => 'Some words mean almost the same thing but are stronger or weaker, like warm and boiling. Tap them from weakest to strongest. Sort ' + n + ' sets.' },
+  multi:    { fn: gameMulti, topic: 'Words with many meanings', goal: n => 'Find ' + n + ' meanings',
+              how: n => 'Some words have more than one meaning. The rest of the sentence tells you which one fits. Find ' + n + '.' },
+  types:    { fn: gameTypes, topic: 'Kinds of sentences', goal: n => 'Sort ' + n + ' calls',
+              how: n => 'A statement tells, a question asks, a command tells someone to do something, and an exclamation shows strong feeling. Sort ' + n + '.' },
+  frag:     { fn: gameFrag, topic: 'Fragments', goal: n => 'Judge ' + n + ' echoes',
+              how: n => 'A complete sentence says who or what, and what they do or are. A fragment is missing one of those, or leaves you waiting for more. Judge ' + n + '.' },
+  roots:    { fn: gameRoots, topic: 'Greek and Latin roots', goal: n => 'Match ' + n + ' carvings',
+              how: n => 'A root is the core of a word. Knowing that tele means far helps you guess telescope and telephone. Match ' + n + '.' },
+  adverb:   { fn: gameAdverb, topic: 'Adverbs', goal: n => 'Answer ' + n + ' questions',
+              how: n => 'An adverb tells how, when or where something happens. Many end in ly, but not all, like tomorrow and twice. Answer ' + n + '.' },
+  mainidea: { fn: gameMainIdea, topic: 'Main idea', goal: () => 'Choose a story',
+              how: n => 'The main idea is what the whole paragraph is about, not just one detail in it. Choose ' + n + ' stories before the gold bar runs out.' }
+};
+const goal = s => GAMES[s.g].goal(s.need);
+const topic = s => GAMES[s.g].topic + ' · ' + (GR ? (GSTD[s.g] ? GR.name + ' words' : LEVELS[GR.lvl]) : LEVELS[s.level]);
+const starRow = n => '★'.repeat(n) + '<span class="dim">' + '★'.repeat(3 - n) + '</span>';
+function mapArt(f) {
+  const list = stops(), pts = list.map(s => s.x + ',' + s.y), finished = chapterDone(curCh);
+  const cols = ['#d1495b', '#3d8fa6', '#e3a857', '#9b6fb0', '#e07a5f'];
+  let moths = '';
+  if (!finished && curCh === 0) [[250, 40], [210, 76], [340, 120], [140, 180], [280, 210]].slice(0, 5 - Math.min(4, f)).forEach(p => { moths += moth(p[0], p[1], .6); });
+  let body = '';
+  if (curCh === 0) {
+    const canal = '30,450 ' + pts.join(' ') + ' 380,20';
+    let homes = '';
+    [[16, 340], [128, 336], [252, 432], [348, 420], [362, 262], [150, 286], [24, 160], [268, 170], [60, 54], [366, 158], [124, 36], [214, 30]]
+      .forEach((p, k) => { homes += house(p[0], p[1], 22, 20, cols[k % cols.length], k % 3 !== 1); });
+    body = '<rect width="400" height="440" fill="#5b8a5e"/>' +
+      '<g fill="#6c9b6c">' + [[60, 300, 60, 34], [300, 380, 70, 30], [320, 200, 60, 40], [80, 110, 70, 30]].map(e => '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/>').join('') + '</g>' +
+      '<polyline points="' + canal + '" fill="none" stroke="#d8c49a" stroke-width="42" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + canal + '" fill="none" stroke="#3f97ad" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + canal + '" fill="none" stroke="#9fdbe3" stroke-width="2" stroke-dasharray="10 14" stroke-linejoin="round"/>' + homes +
+      '<path d="M118 418q16-26 32 0" fill="none" stroke="#f5efe2" stroke-width="7"/>' +
+      '<g fill="#7a4a3a"><rect x="262" y="290" width="8" height="26"/><rect x="284" y="282" width="8" height="26"/></g>' +
+      '<g transform="translate(222 108)"><rect x="-9" y="-40" width="18" height="40" fill="#b8a88a" stroke="#2a2030" stroke-width="1.5"/><polygon points="-12,-40 12,-40 0,-56" fill="#7a4a5a"/><circle cy="-28" r="5" fill="#efb64a"/></g>' +
+      bigBook(352, 70, .45, finished) + moths;
+  } else if (curCh === 2) {
+    const river = '40,450 ' + pts.join(' ') + ' 380,20';
+    let tr = '';
+    [[20, 300], [130, 330], [260, 430], [370, 400], [380, 250], [140, 200], [30, 130], [260, 160], [40, 60], [120, 50], [370, 160], [210, 30]]
+      .forEach((p, k) => { tr += tree(p[0], p[1], .9, ['#e07a5f', '#e3a857', '#d1495b', '#c9803a'][k % 4]); });
+    body = '<rect width="400" height="440" fill="#8cae66"/>' +
+      '<g fill="#9cbf72">' + [[80, 280, 70, 30], [320, 400, 60, 24], [330, 200, 50, 36], [60, 100, 60, 28]].map(e => '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/>').join('') + '</g>' +
+      '<polyline points="' + river + '" fill="none" stroke="#d8c49a" stroke-width="42" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + river + '" fill="none" stroke="#3f97ad" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + river + '" fill="none" stroke="#9fdbe3" stroke-width="2" stroke-dasharray="10 14" stroke-linejoin="round"/>' + tr +
+      '<rect x="244" y="356" width="34" height="8" fill="#a8744a"/>' +
+      '<g transform="translate(236 220)"><rect x="-14" y="-22" width="28" height="22" fill="#d1495b" stroke="#2a2030" stroke-width="1.5"/><polygon points="-17,-22 17,-22 0,-36" fill="#7a3a3a"/><rect x="-4" y="-14" width="8" height="8" fill="#efb64a"/></g>' +
+      '<g>' + [[60, 180], [74, 186], [112, 178]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#e3843a"/>').join('') + '</g>' +
+      '<path d="M140 98h44" stroke="#f5efe2" stroke-width="5"/>' +
+      '<g transform="translate(350 70)"><rect x="-22" y="-30" width="44" height="30" fill="#b8a88a" stroke="#2a2030" stroke-width="1.5"/><polygon points="-26,-30 26,-30 0,-48" fill="#7a4a3a"/>' +
+      '<circle cx="-30" cy="-10" r="14" fill="none" stroke="#7a4a3a" stroke-width="4"/><path d="M-44-10h28M-30-24v28" stroke="#7a4a3a" stroke-width="2.5"/>' +
+      '<rect x="-4" y="-22" width="8" height="8" fill="' + (finished ? '#efb64a' : '#2a2030') + '"/></g>' + (finished ? pip(300, 40, .5) : '');
+  } else if (curCh === 3) {
+    let isl = '';
+    list.forEach((p, k) => { isl += '<ellipse cx="' + p.x + '" cy="' + (p.y + 6) + '" rx="' + (k === list.length - 1 ? 80 : 42) + '" ry="' + (k === list.length - 1 ? 40 : 22) + '" fill="#d8c49a"/><ellipse cx="' + (p.x + 4) + '" cy="' + p.y + '" rx="' + (k === list.length - 1 ? 64 : 28) + '" ry="' + (k === list.length - 1 ? 30 : 13) + '" fill="#8cb86a"/>'; });
+    let waves = '';
+    for (let k = 0; k < 26; k++) waves += '<path d="M' + R(10, 370) + ' ' + R(10, 430) + 'q6-6 12 0t12 0" fill="none" stroke="#9fdbe3" stroke-width="2"/>';
+    let city = '';
+    [[262, 72, '#d1495b'], [288, 66, '#e3a857'], [330, 70, '#3d8fa6'], [356, 76, '#9b6fb0']].forEach(h => { city += house(h[0], h[1], 20, 26, h[2], true); });
+    body = '<rect width="400" height="440" fill="#3f97ad"/>' + waves + isl + city +
+      '<path d="M0 440V380q30-10 40 20t20 40z" fill="#5b8a5e"/>' + '<path d="M290 378l20-22 16 12 20-16 20 26z" fill="#7a7a8a"/>' +
+      '<path d="M360 110V70" stroke="#5a3a2a" stroke-width="2"/><polygon points="360,70 380,76 360,82" fill="#f0808c"/>' + (finished ? oldSailor(372, 108, .4) + pip(250, 108, .4) : '');
+  } else if (curCh === 4) {
+    const river = '30,450 ' + pts.join(' ') + ' 360,20';
+    let tr = '';
+    [[20, 330], [130, 336], [260, 440], [370, 420], [370, 270], [40, 150], [140, 260], [260, 196]]
+      .forEach((p, k) => { tr += tree(p[0], p[1], .8, ['#5a8a4a', '#4a7a3a', '#6a9a5a'][k % 3]); });
+    body = '<rect width="400" height="440" fill="#7fa36a"/>' +
+      '<g>' + [[0, 180, 90, 60], [120, 150, 220, 40], [250, 170, 380, 50], [300, 200, 420, 90]].map(p => '<polygon points="' + p[0] + ',' + p[1] + ' ' + (p[0] + p[2]) / 2 + ',' + p[3] + ' ' + p[2] + ',' + p[1] + '" fill="#8a9aa8"/>').join('') + '</g>' +
+      '<g fill="#f5efe2">' + [[45, 60], [170, 40], [315, 50], [360, 90]].map(p => '<circle cx="' + p[0] + '" cy="' + (p[1] + 8) + '" r="10"/>').join('') + '</g>' +
+      '<ellipse cx="196" cy="136" rx="80" ry="34" fill="#5aa8bc"/>' +
+      '<polyline points="' + river + '" fill="none" stroke="#d8c49a" stroke-width="38" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + river + '" fill="none" stroke="#3f97ad" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>' + tr +
+      cattails(420).replace(/stroke-width="3"/g, 'stroke-width="2"') +
+      '<path d="M88 214h40" stroke="#a89a84" stroke-width="8"/>' +
+      '<g transform="translate(350 64)"><rect x="-18" y="-22" width="36" height="22" fill="#a89a84" stroke="#2a2030" stroke-width="1.5"/><polygon points="-22,-22 22,-22 0,-38" fill="#7a4a3a"/>' +
+      '<rect x="-4" y="-16" width="8" height="8" fill="' + (finished ? '#efb64a' : '#2a2030') + '"/></g>';
+  } else {
+    const road = '360,450 ' + pts.join(' ') + ' 40,10';
+    let homes = '';
+    [[10, 300], [118, 300], [10, 214], [196, 210], [180, 110], [290, 110], [150, 40], [10, 130], [240, 330], [110, 180]]
+      .forEach((p, k) => { homes += house(p[0], p[1], 24, 22, cols[k % cols.length], k % 2 === 0); });
+    body = '<rect width="400" height="440" fill="#b49a74"/>' +
+      '<path d="M400 150Q330 190 344 250T400 340Z" fill="#3f97ad" stroke="#d8c49a" stroke-width="5"/><rect y="424" width="400" height="16" fill="#3f97ad"/>' +
+      '<polyline points="' + road + '" fill="none" stroke="#8a7656" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + road + '" fill="none" stroke="#d8c49a" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>' + homes +
+      '<g fill="#a8744a"><rect x="150" y="404" width="12" height="22"/><rect x="232" y="404" width="12" height="22"/></g>' +
+      '<rect x="324" y="230" width="50" height="10" fill="#a8744a"/><polygon points="362,230 376,206 390,230" fill="#9b6fb0"/>' +
+      '<g transform="translate(176 262)"><rect x="-6" y="-42" width="10" height="20" fill="#5a4a3a"/><circle cx="0" cy="-50" r="6" fill="#f5efe2" opacity=".7"/></g>' +
+      '<g>' + [[200, 168, '#d1495b'], [226, 176, '#3d8fa6'], [262, 168, '#e3a857']].map(a => '<rect x="' + a[0] + '" y="' + a[1] + '" width="22" height="8" fill="' + a[2] + '"/>').join('') + '</g>' +
+      '<g transform="translate(40 96)"><rect width="60" height="40" fill="#7a6a5a" stroke="#2a2030" stroke-width="1.5"/><rect x="44" y="-20" width="10" height="20" fill="#5a4a3a"/>' +
+      '<rect x="8" y="10" width="12" height="10" fill="' + (finished ? '#efb64a' : '#2a2030') + '"/><rect x="28" y="10" width="12" height="10" fill="#efb64a"/></g>' +
+      (finished ? pip(120, 64, .5) : '');
+  }
+  return '<svg class="mapart" viewBox="0 0 400 440" aria-hidden="true">' + body +
+    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#f5efe2" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>' +
+    (f > 0 ? '<polyline points="' + pts.slice(0, f + 1).join(' ') + '" fill="none" stroke="#efb64a" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>' : '') +
+    '</svg>';
+}
+function map(from) {
+  clearTimer();
+  const list = stops(), st = myStars(), f = frontier(), total = st.reduce((a, b) => a + b, 0);
+  $('#stage').textContent = CHAPTERS[curCh].name;
+  $('#score').textContent = '★ ' + total + '/' + list.length * 3;
+  $('#marks').innerHTML = ''; $('#marks').setAttribute('aria-label', '');
+  screen.innerHTML = '<div class="mapwrap">' +
+    (CHAPTERS.length > 1 ? '<div class="tabs">' + CHAPTERS.map((c, i) => {
+      const locked = i > 0 && !chapterDone(i - 1);
+      return '<button type="button" class="tab' + (i === curCh ? ' on' : '') + '" data-c="' + i + '"' + (locked ? ' disabled aria-label="Chapter ' + (i + 1) + ', locked"' : '') + '><span class="tn">' + (i + 1) + '</span><span class="tl"> · ' + c.name + '</span></button>';
+    }).join('') + '</div>' : '') +
+    '<div class="map">' + mapArt(f) +
+    list.map((s, i) => '<button type="button" class="stop' + (st[i] ? ' done' : i === f ? ' next' : '') + '" data-i="' + i + '" style="left:' + s.x / 4 + '%;top:' + s.y / 4.4 + '%"' + (i > f ? ' disabled' : '') +
+      ' aria-label="Stop ' + (i + 1) + ', ' + s.n + (i > f ? ', locked' : st[i] ? ', ' + st[i] + ' of 3 stars' : '') + '">' +
+      '<span class="num">' + (i + 1) + '</span><span class="nm">' + s.n + '</span><span class="st">' + '★'.repeat(st[i]) + '</span></button>').join('') +
+    '<div class="boatmark" id="boat"><svg viewBox="-30 -20 60 32" aria-hidden="true">' + bargeArt() + '</svg></div></div>' +
+    '<div class="panel" id="panel"></div></div>';
+  const mark = $('#boat');
+  const place = i => { mark.style.left = list[i].x / 4 + '%'; mark.style.top = list[i].y / 4.4 + '%'; };
+  if (from !== undefined && from !== f) { place(from); mark.getBoundingClientRect(); requestAnimationFrame(() => place(f)); }
+  else place(f);
+  screen.querySelectorAll('.stop').forEach(b => { b.onclick = () => pick(+b.dataset.i); });
+  screen.querySelectorAll('.tab').forEach(b => { b.onclick = () => { curCh = +b.dataset.c; map(); }; });
+  pick(f);
+  screen.scrollTop = 0;
+}
+function pick(i) {
+  const s = stops()[i], st = myStars()[i], panel = $('#panel');
+  screen.querySelectorAll('.stop').forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+  panel.innerHTML = '<p class="muted small">Stop ' + (i + 1) + ' of ' + stops().length + (st ? ' · ' + st + ' of 3 stars' : '') + '</p>' +
+    '<h2>' + s.n + '</h2><p>' + goal(s) + '. ' + topic(s) + '.</p><p class="muted small">' + stdNote(s) + '</p>';
+  buttons(panel, [[st ? 'Play this stop again' : 'Sail here', () => sail(i)]]);
+}
+function sail(i) {
+  const s = stops()[i];
+  initSound(); beep(520, 0.15);
+  S.level = GR ? GR.lvl : s.level; S.score = 0; S.lives = 3; S.streak = 0;
+  M = { retry: () => sail(i) };
+  hud(s.n);
+  card(curCh === 3 ? 'sea' : 'home', '<p class="muted small">Stop ' + (i + 1) + ' · ' + topic(s) + '</p><h2>' + s.n + '</h2><p>' + s.pre + '</p><p class="muted">' + GAMES[s.g].how(s.need) + '</p>',
+    [['Go', () => GAMES[s.g].fn(s.need, () => cleared(i))], ['Back to the map', () => map(), true]]);
+}
+function cleared(i) {
+  const st = myStars(), list = stops(), s = list[i], first = st[i] === 0, got = S.lives, last = i === list.length - 1;
+  st[i] = Math.max(st[i], got); saveP();
+  beep(784, 0.2); setTimeout(() => beep(1046, 0.3), 180);
+  const actions = last && curCh < CHAPTERS.length - 1
+    ? [['Open the next map', () => { curCh++; map(); }], ['Stay on this map', () => map(), true]]
+    : [[last ? 'See the map' : 'Sail on', () => map(first && !last ? i : undefined)], ['Play this stop again', () => sail(i), true]];
+  card(last ? ['win', 'pip', 'festival', 'reunion', 'spring'][curCh] : (curCh === 3 ? 'sea' : 'home'), '<h2>' + s.title + '</h2><p class="big" role="img" aria-label="' + got + ' of 3 stars">' + starRow(got) + '</p>' +
+    '<p>' + s.post + '</p><p class="muted">You kept ' + got + ' of 3 bookmarks.</p>', actions);
+}
+function over() {
+  card('over', '<h2>Out of bookmarks</h2><p>The moths close in around the barge. Ben hands you three fresh bookmarks and says every good reader loses their place sometimes.</p>',
+    [['Try again', M.retry], ['Back to the map', () => map(), true]]);
+}
+function boot() {
+  if (P.stars.some(row => row.some(v => v))) { curCh = 0; while (curCh < CHAPTERS.length - 1 && chapterDone(curCh)) curCh++; map(); return; }
+  card('home',
+    '<h2>The words are flying away.</h2>' +
+    '<p>In Inkwater, every house on the canal is a bookshop, and the town library is a barge called the Folio. You are its newest apprentice. Your helper is Ben, a bookworm who has read everything on board twice.</p>' +
+    '<p>Last night something drifted down the canal and started eating the words out of the books.</p>',
+    [['Cast off', () => { initSound(); beep(520, 0.15); map(); }]]);
+}
+
+/* ---------- mini games ---------- */
+function gameSpell(need, done) {
+  let n = 0; const next = deck(bank(SPELL));
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">A moth chewed this word. Which spelling mends it?</p></div>' +
+    '<div class="arena">' + backdrop(room() + windowPane(296, 24) + '<rect y="238" width="400" height="62" fill="#7a4a3a"/><rect y="230" width="400" height="10" fill="#c08a5a"/>' +
+      '<g>' + [[20, 214, '#d1495b'], [16, 198, '#3d8fa6'], [24, 182, '#e3a857']].map(b => '<rect x="' + b[0] + '" y="' + b[1] + '" width="70" height="16" fill="' + b[2] + '" stroke="#3a2a22"/>').join('') + '</g>' +
+      margin(140, 222, 1.3) + moth(60, 60, 1.3) + moth(370, 200, 1)) +
+    '<div class="leaf"><span class="blot" role="img" aria-label="a chewed word"></span></div></div>' +
+    '<p class="prog" id="prog"></p><div class="choices" id="choices"></div>';
+  const ask = () => {
+    const w = next();
+    $('.blot').dataset.word = w[0];
+    $('#prog').textContent = n + ' of ' + need + ' words mended';
+    fill($('#choices'), shuffle(w.slice()), w[0],
+      () => { n++; if (n >= need) done(); else ask(); },
+      wrongShow(w[0], ask));
+  };
+  ask();
+}
+
+function wordMatch(need, done, cfg) {
+  let n = 0; const next = deck(bank(cfg.bank));
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">' + cfg.task + '</p>' + (cfg.dur ? '<div class="bar" id="bar"></div>' : '') + '</div>' +
+    '<div class="arena">' + backdrop(sky(400, 300) + cfg.art) + '<div class="leaf"><span class="big" id="w" aria-live="polite"></span></div></div>' +
+    '<p class="prog" id="prog"></p><div class="choices" id="choices"></div>';
+  const ask = () => {
+    clearTimer();
+    const w = next();
+    $('#w').textContent = w[0];
+    $('#prog').textContent = n + ' of ' + need + ' ' + cfg.unit;
+    if (cfg.dur) $('#bar').innerHTML = '<i style="animation-duration:' + cfg.dur + 'ms"></i>';
+    fill($('#choices'), shuffle(w.slice(1)), w[1],
+      () => { n++; if (n >= need) done(); else ask(); },
+      wrongShow(w[1], ask));
+    if (cfg.dur) timer = setTimeout(() => wrongShow(w[1], ask)(), cfg.dur);
+  };
+  ask();
+}
+function gameSyn(need, done) {
+  wordMatch(need, done, {
+    bank: SYN, task: 'Which word <b>means the same</b>?', unit: 'echoes caught', dur: [0, 12000, 10000, 8000][S.level],
+    art: water(210, 400, 300) + '<path d="M-10 210Q200 70 410 210" fill="none" stroke="#c9b48a" stroke-width="24"/><path d="M-10 198Q200 58 410 198" fill="none" stroke="#f5efe2" stroke-width="4"/>' + barge(90, 258, 1.6)
+  });
+}
+function gameAnt(need, done) {
+  wordMatch(need, done, {
+    bank: ANT, task: 'Which word means the <b>opposite</b>?', unit: 'gates opened',
+    art: street(200, 6, true) + water(200, 400, 300) + '<g fill="#7a4a3a" stroke="#3a2a22" stroke-width="2"><rect x="24" y="150" width="30" height="150"/><rect x="346" y="150" width="30" height="150"/></g>' +
+      '<g stroke="#e3a857" stroke-width="6" stroke-linecap="round"><path d="M54 162L132 140M346 162L268 140"/></g>' + barge(200, 262, 1.6)
+  });
+}
+
+function gamePos(need, done) {
+  let n = 0; const next = deck(POS);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task" id="task" aria-live="polite"></p></div>' +
+    '<div class="arena">' + backdrop(shelves(4, 70, 74)) +
+    '<div class="leaf"><div class="wordline" id="words"></div></div></div><p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    const toks = next().split(' ').map(t => { const p = t.split('|'); return { w: p[0], tag: p[1] || '' }; });
+    const types = ['n', 'v', 'a'].filter(t => toks.some(k => k.tag === t)), want = pick1(types);
+    $('#task').innerHTML = 'Tap ' + (want === 'a' ? 'an' : 'a') + ' <b>' + TAGS[want][0] + '</b>: ' + TAGS[want][1] + '.';
+    $('#prog').textContent = n + ' of ' + need + ' words sorted';
+    const el = $('#words'); el.innerHTML = '';
+    toks.forEach((k, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = k.w + (i === toks.length - 1 ? '.' : ''); b._tag = k.tag;
+      b.onclick = () => {
+        if (k.tag === want) { b.classList.add('right'); hit(); n++; timer = setTimeout(n >= need ? done : ask, 450); el.querySelectorAll('button').forEach(x => { x.onclick = null; }); }
+        else { b.disabled = true; if (!miss()) showRight([...el.querySelectorAll('button')].filter(x => x._tag === want), () => { prNext(); ask(); }); }
+      };
+      el.append(b);
+    });
+  };
+  ask();
+}
+
+function gameEnd(need, done) {
+  let n = 0; const pool = [];
+  Object.keys(ENDS).forEach(k => ENDS[k].forEach(s => pool.push([s, k])));
+  const next = deck(pool);
+  let lamps = '';
+  [40, 130, 270, 360].forEach(x => { lamps += '<path d="M' + x + ' 300V150" stroke="#2a2030" stroke-width="5"/><rect x="' + (x - 9) + '" y="128" width="18" height="24" rx="3" fill="#efb64a" class="glow"/>'; });
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Which end mark does this sentence need?</p></div>' +
+    '<div class="arena">' + backdrop(sky(400, 300) + street(300, 5, true) + lamps) + '<div class="leaf"><span class="q sm" id="sent" aria-live="polite"></span></div></div>' +
+    '<p class="prog" id="prog"></p><div class="choices three marks3" id="choices"></div>';
+  const names = { '.': 'telling', '?': 'asking', '!': 'strong feeling' };
+  const ask = () => {
+    const [s, mark] = next();
+    $('#sent').innerHTML = s + '<span class="end">&nbsp;</span>';
+    $('#prog').textContent = n + ' of ' + need + ' lamps lit';
+    const el = $('#choices'); el.innerHTML = '';
+    ['.', '?', '!'].forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.innerHTML = m + '<small>' + names[m] + '</small>'; b._v = m;
+      b.setAttribute('aria-label', { '.': 'Full stop', '?': 'Question mark', '!': 'Exclamation mark' }[m]);
+      b.onclick = () => {
+        if (m === mark) { hit(); n++; if (n >= need) done(); else ask(); }
+        else wrongShow(mark, ask)(b);
+      };
+      el.append(b);
+    });
+  };
+  ask();
+}
+
+function gameRhyme(need, done) {
+  let n = 0, yes = []; const next = deck(RHYME);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Ring every bell that rhymes with</p><p class="q" id="q" aria-live="polite"></p></div>' +
+    '<div class="arena">' + backdrop(sky(400, 300) + '<path d="M0 0h400v300h-28V120a172 110 0 0 0-344 0V300H0z" fill="#b8a88a" stroke="#7a6a54" stroke-width="3"/>' +
+      '<rect x="0" y="0" width="400" height="20" fill="#7a4a3a"/>' + street(300, 5, true)) +
+    '<div class="bells" id="bells"></div></div><p class="prog" id="prog"></p><div class="panel" id="act"></div>';
+  const ask = () => {
+    const r = next(), k = S.level === 1 ? 2 : 3;
+    yes = shuffle(r.y.slice()).slice(0, Math.min(k, r.y.length));
+    const tiles = shuffle(yes.concat(shuffle(r.no.slice()).slice(0, 5)));
+    $('#q').textContent = r.w;
+    $('#prog').textContent = n + ' of ' + need + ' sets rung';
+    const el = $('#bells'); el.innerHTML = '';
+    tiles.forEach(w => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bell'; b.textContent = w; b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => { b.setAttribute('aria-pressed', b.classList.toggle('on')); beep(440 + w.length * 40, 0.12); };
+      el.append(b);
+    });
+  };
+  buttons($('#act'), [['Ring the bells', () => {
+    const ok = [...$('#bells').querySelectorAll('.bell')].every(b => b.classList.contains('on') === yes.includes(b.textContent));
+    if (ok) { hit(); n++; if (n >= need) done(); else ask(); }
+    else if (!miss()) {
+      const bells = [...$('#bells').querySelectorAll('.bell')];
+      bells.forEach(b => { const y = yes.includes(b.textContent); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+      showRight(bells.filter(b => yes.includes(b.textContent)), () => { prNext(); ask(); });
+    }
+  }]]);
+  ask();
+}
+
+function gameBuild(need, done) {
+  let n = 0, words = [], used = [], btns = [];
+  const next = deck(S.level === 1 ? BUILD[1] : BUILD[1].concat(BUILD[2]));
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the words in order to make a sentence</p></div>' +
+    '<div class="arena short" id="arena">' + backdrop(shelves(3, 150, 74) + '<rect x="156" y="230" width="88" height="70" fill="#5a3a2a"/>' + bigBook(200, 226, 1.2, false) + '<g id="moths"></g>') + '</div>' +
+    '<div class="leaf" style="position:static;transform:none;width:auto"><div class="built" id="built" aria-live="polite"></div></div>' +
+    '<p class="prog" id="prog"></p><div class="tiles" id="tiles"></div><div class="panel" id="act"></div>';
+  const spots = [[60, 130], [340, 126], [110, 170], [290, 168], [200, 120], [40, 220], [360, 220], [150, 140], [250, 140], [70, 270]];
+  const drawMoths = () => { $('#moths').innerHTML = spots.slice(0, need - n).map(p => moth(p[0], p[1], .9)).join(''); };
+  const draw = () => { $('#built').innerHTML = used.length ? used.map(i => '<span>' + words[i] + '</span>').join('') : '<span style="opacity:.4">&nbsp;</span>'; };
+  const ask = () => {
+    clearTimer();
+    const s = next(); words = s.split(' '); used = []; btns = [];
+    let order; do { order = shuffle(words.map((w, i) => i)); } while (words.length > 2 && order.every((v, i) => v === i));
+    $('#prog').textContent = n + ' of ' + need + ' sentences built';
+    const el = $('#tiles'); el.innerHTML = '';
+    order.forEach(i => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = words[i];
+      b.onclick = () => {
+        b.disabled = true; used.push(i); draw(); beep(500 + used.length * 40, 0.06);
+        if (used.length < words.length) return;
+        if (used.map(k => words[k]).join(' ') === s) { hit(); n++; drawMoths(); $('#prog').textContent = n + ' of ' + need + ' sentences built'; timer = setTimeout(n >= need ? done : ask, 700); }
+        else if (!miss()) { used = words.map((w, k) => k); draw(); showRight($('#built'), () => { prNext(); ask(); }); }
+      };
+      btns.push(b); el.append(b);
+    });
+    draw(); drawMoths();
+  };
+  buttons($('#act'), [['Take back the last word', () => {
+    if (!used.length || used.length === words.length) return;
+    const i = used.pop(); btns.find(x => x.textContent === words[i] && x.disabled).disabled = false; draw();
+  }, true]]);
+  ask();
+}
+
+/* ---------- chapter two word banks ---------- */
+const ABC1 = ['ant', 'bridge', 'candle', 'drum', 'egg', 'fox', 'goat', 'hat', 'ink', 'jam', 'kite', 'lamp', 'moth', 'nest', 'owl', 'page', 'quill', 'rope', 'sail', 'tower', 'umbrella', 'van', 'wagon', 'yarn', 'zebra'];
+const ABC2 = [['bake', 'barge', 'bell', 'book', 'bridge', 'brush', 'bun'], ['sail', 'sea', 'ship', 'shop', 'sky', 'slow', 'snail', 'story'],
+  ['page', 'paper', 'pen', 'pin', 'poem', 'print', 'pup'], ['cake', 'canal', 'cloud', 'coat', 'crab', 'cup', 'clock']];
+/* homophones: sentence, the right word, then words that sound the same */
+const HOMO = [
+  ['The moths flew over ___ barge.', 'their', 'there', "they're"], ['Put the book over ___.', 'there', 'their', "they're"],
+  ["___ going to the library.", "They're", 'There', 'Their'], ['I want ___ new books.', 'two', 'to', 'too'],
+  ['We sailed ___ the bridge.', 'to', 'two', 'too'], ['Ben wants to come ___.', 'too', 'to', 'two'],
+  ['Can you ___ the bells?', 'hear', 'here'], ['Come over ___ and look.', 'here', 'hear'],
+  ['Please ___ your name on the page.', 'write', 'right'], ['Turn ___ at the bakery.', 'right', 'write'],
+  ['From the tower you can ___ the harbor.', 'see', 'sea'], ['The ___ was calm and blue.', 'sea', 'see'],
+  ['Rosa ___ the answer.', 'knew', 'new'], ['Ben has a ___ pair of glasses.', 'new', 'knew'],
+  ['The barge lost ___ anchor.', 'its', "it's"], ["___ raining again.", "It's", 'Its'],
+  ['Is this ___ book?', 'your', "you're"], ["___ the best reader in town.", "You're", 'Your'],
+  ['The baker needs more ___ for the bread.', 'flour', 'flower'], ['I ___ the last cookie.', 'ate', 'eight'], ['The clock struck ___.', 'eight', 'ate']
+];
+/* contractions: the two words, the contraction, then wrong spellings or other contractions */
+const CONTR = [
+  ['do not', "don't", "do'nt", 'dont', "doesn't"], ['cannot', "can't", "ca'nt", "cant'", "won't"], ['I am', "I'm", "Im'", "I'am", "I'll"],
+  ['we are', "we're", 'were', "w'ere", "we'll"], ['they will', "they'll", 'theyll', "the'yll", "they're"], ['she is', "she's", "shes'", "s'hes", "she'll"],
+  ['you have', "you've", "youv'e", "you'have", "you're"], ['will not', "won't", "willn't", "wo'nt", "wouldn't"], ['let us', "let's", "lets'", "le'ts", 'lets'],
+  ['did not', "didn't", "did'nt", 'didnt', "don't"], ['we will', "we'll", 'well', "w'ell", "we're"], ['are not', "aren't", "are'nt", 'arent', "isn't"],
+  ['I have', "I've", "Iv'e", "I'have", "I'm"]
+];
+/* compound words: first half, the second half that makes a real word, then halves that do not */
+const COMP = [
+  ['sun', 'flower', 'table', 'chair', 'cold'], ['rain', 'bow', 'cup', 'pen', 'door'], ['foot', 'ball', 'cake', 'egg', 'shell'], ['book', 'shelf', 'flower', 'snow', 'bed'],
+  ['light', 'house', 'cup', 'fish', 'rain'], ['star', 'fish', 'cake', 'room', 'bow'], ['butter', 'fly', 'shelf', 'brush', 'room'], ['cup', 'cake', 'fish', 'bow', 'shell'],
+  ['snow', 'man', 'brush', 'cake', 'ink'], ['tooth', 'brush', 'cake', 'man', 'door'], ['pan', 'cake', 'fly', 'room', 'shelf'], ['sail', 'boat', 'cake', 'brush', 'egg'],
+  ['sea', 'shell', 'cake', 'brush', 'pen'], ['bed', 'room', 'fish', 'cake', 'bow'], ['back', 'pack', 'cake', 'egg', 'flower'], ['water', 'fall', 'egg', 'pen', 'bow'],
+  ['note', 'book', 'fish', 'egg', 'brush'], ['fire', 'fly', 'cake', 'pen', 'chair']
+];
+/* prefixes: a meaning, the word with the right prefix, then related words that do not mean it */
+const PREF = [
+  ['not happy', 'unhappy', 'happily', 'happiness', 'happier'], ['read again', 'reread', 'misread', 'unread', 'reader'],
+  ['to not agree', 'disagree', 'agreement', 'agreeable', 'agreed'], ['heat before', 'preheat', 'reheat', 'heater', 'overheat'],
+  ['spell wrongly', 'misspell', 'respell', 'speller', 'spelling'], ['not kind', 'unkind', 'kindly', 'kindness', 'kinder'],
+  ['build again', 'rebuild', 'builder', 'building', 'unbuilt'], ['the opposite of appear', 'disappear', 'reappear', 'appearance', 'appeared'],
+  ['not safe', 'unsafe', 'safely', 'safety', 'safest'], ['pay before', 'prepay', 'repay', 'payment', 'payer'],
+  ['fill again', 'refill', 'filling', 'unfilled', 'filled'], ['not honest', 'dishonest', 'honestly', 'honesty', 'honest'],
+  ['the opposite of lock', 'unlock', 'relock', 'locker', 'locked'], ['understand wrongly', 'misunderstand', 'understanding', 'understood', 'understandable']
+];
+/* plurals: one, more than one, then wrong plurals */
+const PLUR = [
+  ['box', 'boxes', 'boxs', 'boxies', 'boxen'], ['fox', 'foxes', 'foxs', 'foxies', 'foxen'], ['dish', 'dishes', 'dishs', 'dishies', 'dishez'],
+  ['baby', 'babies', 'babys', 'babyes', 'babbies'], ['puppy', 'puppies', 'puppys', 'puppyes', 'pupps'], ['leaf', 'leaves', 'leafs', 'leafes', 'leavs'],
+  ['wolf', 'wolves', 'wolfs', 'wolfes', 'wolvs'], ['child', 'children', 'childs', 'childes', 'childrens'], ['mouse', 'mice', 'mouses', 'mices', 'meese'],
+  ['foot', 'feet', 'foots', 'feets', 'footes'], ['tooth', 'teeth', 'tooths', 'teeths', 'toothes'], ['goose', 'geese', 'gooses', 'geeses', 'goosen'],
+  ['man', 'men', 'mans', 'mens', 'manes'], ['sheep', 'sheep', 'sheeps', 'sheepes', 'shoop'], ['deer', 'deer', 'deers', 'deeres', 'dear'],
+  ['knife', 'knives', 'knifes', 'knifs', 'knivs'], ['bus', 'buses', 'buss', 'busies', 'buseses'], ['city', 'cities', 'citys', 'cityes', 'citties'],
+  ['story', 'stories', 'storys', 'storyes', 'storries']
+];
+/* proofreading: one word is wrong; wrong|right marks it */
+const PROOF = [
+  'the|The barge sailed at dawn.', 'Ben red|read the whole book.', 'Their|There is a moth on the shelf.', 'We went to the library on monday|Monday.',
+  'The baker gave us too|two loaves.', 'Rosa nose|knows every word in the dictionary.', 'I can here|hear the bells ringing.', 'The moths flu|flew over the canal.',
+  'Our town is called inkwater|Inkwater.', 'She has two pet mouses|mice.', 'We sailed threw|through the lock.', 'The bell rings at ate|eight every night.',
+  'Please right|write your name here.', 'The librarian is verry|very kind.', 'We saw a whale in the see|sea.', 'My freind|friend lives by the docks.',
+  'The childs|children ran to the market.'
+];
+
+/* ---------- chapter two mini games ---------- */
+function tallHouses(y) {
+  const cols = ['#d1495b', '#3d8fa6', '#e3a857', '#9b6fb0', '#81b29a'];
+  let s = '';
+  [[0, 150], [52, 190], [100, 170], [292, 180], [340, 150]].forEach((p, i) => { s += house(p[0], y, 50, p[1], cols[i], true); });
+  return s;
+}
+function awning(x, y, w, c) {
+  let s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="70" fill="#c08a5a"/>';
+  for (let i = 0; i < w; i += 16) s += '<path d="M' + (x + i) + ' ' + y + 'h16v-6q-8 10-16 0z" fill="' + (i / 16 % 2 ? '#f5efe2' : c) + '"/>';
+  return s + '<rect x="' + (x - 4) + '" y="' + (y - 24) + '" width="' + (w + 8) + '" height="20" fill="' + c + '"/>';
+}
+/* Jack: the printer's apprentice. */
+function pip(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-10" y="-30" width="20" height="30" rx="5" fill="#3d8fa6"/><rect x="-12" y="-12" width="24" height="12" fill="#f5efe2" opacity=".85"/>' +
+    '<circle cy="-40" r="10" fill="#c98f6a"/><path d="M-10-44q10-12 20 0" fill="#3a2a22"/><circle cx="-3" cy="-40" r="1.4" fill="#1f2a2c"/><circle cx="3" cy="-40" r="1.4" fill="#1f2a2c"/>' +
+    '<path d="M-6 0v12M6 0v12" stroke="#3a2a22" stroke-width="4"/></g>';
+}
+
+function tapOrder(el, items, label, onDone) {
+  el.innerHTML = '';
+  const order = items.slice().sort();
+  let idx = 0;
+  let tiles; do { tiles = shuffle(items.slice()); } while (tiles.join() === order.join());
+  tiles.forEach(w => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'idx'; b.textContent = w;
+    b.onclick = () => {
+      if (w !== order[idx]) { if (!miss()) showRight([...el.children].find(x => x.textContent === order[idx] && !x.disabled), () => {}); return; }
+      b.disabled = true; idx++;
+      if (idx < order.length) { beep(440 + idx * 70, 0.1); return; }
+      hit(); onDone();
+    };
+    el.append(b);
+  });
+}
+function gameABC(need, done) {
+  let n = 0;
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the cards in <b>alphabetical order</b>, A to Z</p></div>' +
+    '<div class="arena">' + backdrop(sky(400, 300) + water(230, 400, 300) + barge(330, 262, 1.4)) + '<div class="cards" id="cards"></div></div>' +
+    '<p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    const same = S.level > 1 && Math.random() < 0.6;
+    const words = same ? shuffle(pick1(ABC2).slice()).slice(0, 4) : shuffle(ABC1.slice()).slice(0, 4);
+    $('#prog').textContent = n + ' of ' + need + ' handfuls sorted' + (same ? ' · all start with the same letter, so look at the next one' : '');
+    tapOrder($('#cards'), words, '', () => { n++; timer = setTimeout(n >= need ? done : ask, 350); });
+  };
+  ask();
+}
+
+function leafChoice(need, done, cfg) {
+  let n = 0; const next = deck(cfg.bank);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">' + cfg.task + '</p>' + (cfg.dur ? '<div class="bar" id="bar"></div>' : '') + '</div>' +
+    '<div class="arena">' + backdrop(cfg.art) + '<div class="leaf"><div id="w" aria-live="polite"></div></div></div>' +
+    '<p class="prog" id="prog"></p><div class="choices" id="choices"></div>';
+  const ask = () => {
+    clearTimer();
+    const q = cfg.make(next());
+    const after = q.after ? () => { $('#w').innerHTML = q.after; } : null;
+    $('#w').innerHTML = q.html;
+    $('#prog').textContent = n + ' of ' + need + ' ' + cfg.unit;
+    $('#choices').className = 'choices' + (q.cls ? ' ' + q.cls : q.opts.length === 3 ? ' one3' : '');
+    fill($('#choices'), q.keep ? q.opts : shuffle(q.opts.slice()), q.ans,
+      () => {
+        n++;
+        if (q.after) { $('#w').innerHTML = q.after; $('#choices').querySelectorAll('button').forEach(b => { b.disabled = true; }); timer = setTimeout(n >= need ? done : ask, 700); }
+        else if (n >= need) done(); else ask();
+      },
+      wrongShow(q.ans, ask, after));
+    if (cfg.dur) { $('#bar').innerHTML = '<i style="animation-duration:' + cfg.dur + 'ms"></i>'; timer = setTimeout(() => wrongShow(q.ans, ask, after)(), cfg.dur); }
+  };
+  ask();
+}
+const gap = '<span class="end">&nbsp;&nbsp;&nbsp;&nbsp;</span>';
+function gameHomo(need, done) {
+  leafChoice(need, done, {
+    bank: HOMO, task: 'These words sound the same. Which one fits?', unit: 'signs fixed',
+    art: sky(400, 300) + water(200, 400, 300) + '<g fill="#a8744a"><rect x="20" y="190" width="150" height="16"/><rect x="230" y="190" width="150" height="16"/></g>' +
+      '<g fill="#5a3a2a">' + [30, 80, 130, 240, 290, 340].map(x => '<rect x="' + x + '" y="206" width="8" height="60"/>').join('') + '</g>' + barge(110, 236, 1.3),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace('___', gap) + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+function gameContr(need, done) {
+  leafChoice(need, done, {
+    bank: CONTR, task: 'Squeeze the words together. The apostrophe goes where letters were left out.', unit: 'signs matched',
+    art: sky(400, 300) + tallHouses(300) + '<rect x="150" y="120" width="100" height="180" fill="#c9b48a"/><path d="M150 300L176 120M250 300L224 120" stroke="#a8946a" stroke-width="3"/>',
+    make: r => {
+      if (S.level > 1 && Math.random() < 0.5) {
+        const others = shuffle(CONTR.filter(o => o !== r).map(o => o[0])).slice(0, 3);
+        return { html: '<small>Which two words make</small><span class="big">' + r[1] + '</span>', opts: [r[0]].concat(others), ans: r[0] };
+      }
+      return { html: '<small>Squeeze together</small><span class="big">' + r[0] + '</span>', opts: r.slice(1), ans: r[1] };
+    }
+  });
+}
+function gameCompound(need, done) {
+  leafChoice(need, done, {
+    bank: COMP, task: 'Which word sticks on to make one real word?', unit: 'words glued',
+    art: room('#8f8aa6') + '<rect y="250" width="400" height="50" fill="#6a5a4a"/>' +
+      [60, 200, 340].map((x, i) => '<ellipse cx="' + x + '" cy="252" rx="46" ry="12" fill="#5a4a3a"/><rect x="' + (x - 46) + '" y="196" width="92" height="56" fill="' + ['#e3a857', '#81b29a', '#e07a5f'][i] + '"/><ellipse cx="' + x + '" cy="196" rx="46" ry="12" fill="#f5efe2"/>').join(''),
+    make: r => ({ html: '<span class="big">' + r[0] + ' + <span class="glue">?</span></span>', opts: r.slice(1), ans: r[1], after: '<span class="big">' + r[0] + r[1] + '</span>' })
+  });
+}
+function gamePrefix(need, done) {
+  leafChoice(need, done, {
+    bank: PREF, task: 'Which word means...', unit: 'clues earned',
+    art: sky(400, 300) + water(210, 400, 300) + '<rect x="0" y="196" width="260" height="14" fill="#a8744a"/>' +
+      '<g fill="#5a3a2a">' + [20, 90, 160, 230].map(x => '<rect x="' + x + '" y="210" width="8" height="60"/>').join('') + '</g>' +
+      '<polygon points="290,196 340,110 390,196" fill="#9b6fb0"/><path d="M300 196L340 110M320 196L340 110M360 196L340 110M380 196L340 110" stroke="#f5efe2" stroke-width="5" opacity=".7"/>',
+    make: r => ({ html: '<span class="meaning">' + r[0] + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+function gamePlural(need, done) {
+  leafChoice(need, done, {
+    bank: PLUR, task: 'How do you say more than one?', unit: 'stalls settled',
+    art: sky(400, 300) + '<rect y="250" width="400" height="50" fill="#c9b48a"/>' + awning(10, 180, 112, '#d1495b') + awning(144, 180, 112, '#3d8fa6') + awning(278, 180, 112, '#e3a857'),
+    make: r => ({ html: '<span class="q sm">one ' + r[0] + ', two ' + gap + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+
+function gameProof(need, done) {
+  let n = 0; const next = deck(PROOF), dur = [0, 22000, 18000, 14000][S.level];
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the <b>one word</b> that is wrong</p><div class="bar" id="bar"></div></div>' +
+    '<div class="arena">' + backdrop(room('#7a6a5a') + '<path d="M0 60h400" stroke="#3a2a22" stroke-width="3"/>' +
+      [40, 110, 180, 250, 320].map(x => '<rect x="' + x + '" y="60" width="44" height="58" fill="#f5efe2"/><path d="M' + (x + 8) + ' 76h28M' + (x + 8) + ' 88h22M' + (x + 8) + ' 100h26" stroke="#8a9a98" stroke-width="2"/>').join('') +
+      '<rect x="40" y="200" width="320" height="100" fill="#3a4a5a"/><circle cx="110" cy="230" r="24" fill="#5a6a7a"/><circle cx="290" cy="230" r="24" fill="#5a6a7a"/>' + pip(360, 296, 1.4)) +
+    '<div class="leaf"><div class="wordline" id="words"></div></div></div><p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    let s = next(); const end = s.slice(-1); s = s.slice(0, -1);
+    const toks = s.split(' ').map(t => { const p = t.split('|'); return { w: p[0], fix: p[1] }; });
+    $('#prog').textContent = n + ' of ' + need + ' lines fixed';
+    const el = $('#words'); el.innerHTML = '';
+    let fixB = null, fixT = '';
+    const showFix = b => { if (b) b.disabled = true; if (!miss()) { fixB.textContent = fixT; el.querySelectorAll('button').forEach(x => { x.onclick = null; }); showRight(fixB, () => { prNext(); ask(); }); } };
+    toks.forEach((k, i) => {
+      const b = document.createElement('button');
+      const tail = i === toks.length - 1 ? end : '';
+      if (k.fix) { fixB = b; fixT = k.fix + tail; }
+      b.type = 'button'; b.textContent = k.w + tail;
+      b.onclick = () => {
+        if (k.fix) {
+          clearTimer(); b.textContent = k.fix + tail; b.classList.add('right'); hit(); n++;
+          el.querySelectorAll('button').forEach(x => { x.onclick = null; });
+          $('#prog').textContent = n + ' of ' + need + ' lines fixed';
+          timer = setTimeout(n >= need ? done : ask, 900);
+        } else showFix(b);
+      };
+      el.append(b);
+    });
+    $('#bar').innerHTML = '<i style="animation-duration:' + dur + 'ms"></i>';
+    timer = setTimeout(() => showFix(null), dur);
+  };
+  ask();
+}
+
+/* ---------- chapter three word banks ---------- */
+/* past tense: the verb, a sentence, the right past form, then wrong forms */
+const PAST = [
+  ['run', 'Yesterday Jack ___ all the way to the mill.', 'ran', 'runned', 'runs', 'running'], ['swim', 'Last summer we ___ in the canal.', 'swam', 'swimmed', 'swims', 'swum'],
+  ['go', 'Last week Rosa ___ to the market.', 'went', 'goed', 'goes', 'gone'], ['write', 'Long ago, someone ___ the first story.', 'wrote', 'writed', 'writes', 'written'],
+  ['eat', 'Ben ___ a whole page by mistake.', 'ate', 'eated', 'eats', 'eaten'], ['catch', 'The ferry keeper ___ a huge fish yesterday.', 'caught', 'catched', 'catches', 'caughted'],
+  ['bring', 'Jack ___ his library card yesterday.', 'brought', 'bringed', 'brings', 'brang'], ['see', 'Last night we ___ a shooting star.', 'saw', 'seed', 'sees', 'seen'],
+  ['fly', 'The moths ___ home last week.', 'flew', 'flied', 'flies', 'flown'], ['take', 'Yesterday Jack ___ the page back.', 'took', 'taked', 'takes', 'taken'],
+  ['sing', 'At the festival last year, everyone ___.', 'sang', 'singed', 'sings', 'sung'], ['think', 'Yesterday I ___ about the ending.', 'thought', 'thinked', 'thinks', 'thunk'],
+  ['buy', 'Rosa ___ new lamp oil yesterday.', 'bought', 'buyed', 'buys', 'brought'], ['tell', 'Agnes ___ the story last spring.', 'told', 'telled', 'tells', 'tolled'],
+  ['make', 'The miller ___ paper by hand yesterday.', 'made', 'maked', 'makes', 'maden'], ['find', 'Last week we ___ the missing page.', 'found', 'finded', 'finds', 'fond']
+];
+/* suffixes: a meaning, the word with the right ending, then words with other endings */
+const SUFF = [
+  ['full of hope', 'hopeful', 'hopeless', 'hoping', 'hoped'], ['without fear', 'fearless', 'fearful', 'feared', 'fearing'],
+  ['in a quick way', 'quickly', 'quicker', 'quickest', 'quickness'], ['someone who teaches', 'teacher', 'teaching', 'teaches', 'taught'],
+  ['full of color', 'colorful', 'colorless', 'coloring', 'colored'], ['able to be washed', 'washable', 'washer', 'washing', 'washed'],
+  ['being kind', 'kindness', 'kindly', 'kinder', 'unkind'], ['someone who paints', 'painter', 'painting', 'painted', 'paints'],
+  ['in a slow way', 'slowly', 'slower', 'slowest', 'slowness'], ['full of care', 'careful', 'careless', 'caring', 'cared'],
+  ['without an end', 'endless', 'ending', 'ended', 'endings'], ['able to be enjoyed', 'enjoyable', 'enjoyment', 'enjoyed', 'enjoying'],
+  ['without a home', 'homeless', 'homeward', 'homemade', 'homes']
+];
+/* fact or opinion */
+const FO = [
+  ['The canal runs through the middle of Inkwater.', 'Fact'], ['The library barge is called the Folio.', 'Fact'], ['A week has seven days.', 'Fact'],
+  ['Water turns to ice when it gets cold enough.', 'Fact'], ['Spiders have eight legs.', 'Fact'], ['The bell tower rings at noon.', 'Fact'],
+  ['Jack works at the Printworks.', 'Fact'], ['The Old Mill is upriver from Inkwater.', 'Fact'],
+  ['Poems are more fun than stories.', 'Opinion'], ['The bakery makes the best bread in town.', 'Opinion'], ['Rainy days are boring.', 'Opinion'],
+  ['Pancakes taste better than waffles.', 'Opinion'], ['Everyone should learn to play the fiddle.', 'Opinion'], ['Winter is the nicest season.', 'Opinion'],
+  ['The Old Mill is the prettiest building on the river.', 'Opinion'], ['Reading is more fun than swimming.', 'Opinion']
+];
+/* idioms: the saying, what it means, then wrong meanings */
+const IDIOM = [
+  ['It is raining cats and dogs.', 'It is raining very hard.', 'Pets are falling from the sky.', 'It is a little cloudy.', 'The animals are wet.'],
+  ['Rosa let the cat out of the bag.', 'She told a secret.', 'She opened a bag for her cat.', 'She lost her cat.', 'She went shopping.'],
+  ['That test was a piece of cake.', 'It was very easy.', 'It was made of cake.', 'It was very hard.', 'It was delicious.'],
+  ['Jack was feeling under the weather.', 'He was feeling ill.', 'He was standing in the rain.', 'He was very happy.', 'He was outside.'],
+  ['Break a leg at the festival!', 'Good luck!', 'Be careful not to fall.', 'Go and see a doctor.', 'Run very fast.'],
+  ['Hold your horses!', 'Wait a moment.', 'Grab the reins.', 'Feed the horses.', 'Hurry up.'],
+  ['Ben is all ears.', 'He is listening closely.', 'He has very big ears.', 'He cannot hear.', 'He is very tired.'],
+  ['The ferry keeper is pulling your leg.', 'He is joking with you.', 'He is tugging your foot.', 'He is helping you walk.', 'He is angry with you.'],
+  ['Rosa hit the books all night.', 'She studied hard.', 'She knocked books over.', 'She threw books.', 'She slept well.'],
+  ['That boat costs an arm and a leg.', 'It is very expensive.', 'It is very cheap.', 'It is dangerous to ride.', 'It is shaped like a person.'],
+  ['Keep your chin up.', 'Stay hopeful.', 'Look at the sky.', 'Sit up straight.', 'Stop talking.'],
+  ['We visit the mill once in a blue moon.', 'We visit very rarely.', 'We visit when the moon is blue.', 'We visit every night.', 'We visit at bedtime.']
+];
+/* comparatives: sentence with the base word, the right form, then wrong forms */
+const COMPAR = [
+  ['The tower is ___ than the bakery.', 'tall', 'taller', 'tallest', 'more tall', 'tall'], ['This is the ___ day of the year.', 'hot', 'hottest', 'hotter', 'hotest', 'most hot'],
+  ['Jack reads ___ than he did last week.', 'well', 'better', 'gooder', 'best', 'more good'], ['That was the ___ storm ever.', 'bad', 'worst', 'baddest', 'worse', 'most bad'],
+  ['A mouse is ___ than a cat.', 'small', 'smaller', 'smallest', 'more small', 'smalls'], ['Ben is the ___ worm in the library.', 'busy', 'busiest', 'busier', 'busyest', 'most busy'],
+  ['The river is ___ than the canal.', 'wide', 'wider', 'widest', 'wideer', 'more wide'], ['This is the ___ book I have ever read.', 'good', 'best', 'better', 'goodest', 'most good'],
+  ['The mill is ___ than the inn.', 'old', 'older', 'oldest', 'more old', 'elder'], ['I feel ___ today than yesterday.', 'happy', 'happier', 'happiest', 'more happier', 'happyer'],
+  ['That is the ___ painting in the shop.', 'beautiful', 'most beautiful', 'beautifulest', 'more beautiful', 'beautifuller'],
+  ['The hill is ___ to climb than the steps.', 'difficult', 'more difficult', 'difficulter', 'most difficult', 'difficultest']
+];
+/* sequencing: events in the order they happened */
+const SEQ = [
+  ['The baker mixed the flour and water.', 'She put the dough in the oven.', 'The bread baked until it was golden.', 'Everyone ate the warm bread.'],
+  ['A seed fell into the soil.', 'Rain made the seed sprout.', 'The sprout grew into a tall plant.', 'The plant bloomed with yellow flowers.'],
+  ['Ben found a book he had never read.', 'He started reading it after supper.', 'He read until the moon was high.', 'He fell asleep on the last page.'],
+  ['The ferry keeper untied the rope.', 'The ferry pushed off from the bank.', 'It crossed the wide river.', 'The passengers stepped off on the far side.'],
+  ['Dark clouds gathered over the hills.', 'Thunder rumbled in the distance.', 'Heavy rain began to fall.', 'Afterward, a rainbow appeared.'],
+  ['Jack wrote a letter to his grandmother.', 'He folded it into an envelope.', 'He dropped it in the mailbox.', 'A week later, she wrote back.']
+];
+/* context clues: a sentence with the new word in stars, its meaning, then wrong meanings */
+const CTX = [
+  ['The river was so *turbulent* that the ferry rocked and splashed.', 'rough and wild', 'calm and still', 'deep and cold', 'very narrow'],
+  ['After walking all day, Jack was *famished* and ate three bowls of soup.', 'very hungry', 'very sleepy', 'very angry', 'very small'],
+  ['The mill was *ancient*; its stones were older than anyone could remember.', 'very old', 'brand new', 'very tall', 'very noisy'],
+  ['Ben was *elated* when he found a book he had never read.', 'very happy', 'very sad', 'very confused', 'very bored'],
+  ['The fog was so *dense* that nobody could see the bridge.', 'thick', 'thin', 'warm', 'bright'],
+  ['Rosa spoke in a *hushed* voice so she would not wake the baby.', 'quiet', 'loud', 'angry', 'squeaky'],
+  ['The old map was *fragile*, so Jack held it very gently.', 'easy to break', 'very heavy', 'brightly colored', 'easy to read'],
+  ['The miller was *reluctant* to help at first, but finally said yes.', 'not wanting to', 'excited to', 'pretending to', 'able to'],
+  ['Jack *devoured* the story, reading every page in one night.', 'read eagerly', 'threw away', 'wrote slowly', 'tore up'],
+  ['The baby bird was *minuscule*, small enough to sit on a fingertip.', 'tiny', 'huge', 'noisy', 'hungry'],
+  ['The lantern was *luminous*, filling the whole room with light.', 'glowing brightly', 'very dark', 'very old', 'very heavy'],
+  ['The path was so *treacherous* that two travelers slipped and fell.', 'dangerous', 'beautiful', 'well-lit', 'very short']
+];
+
+/* ---------- chapter three mini games ---------- */
+function tree(x, y, s, c) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-3" y="-20" width="6" height="20" fill="#5a3a2a"/><circle cy="-30" r="16" fill="' + c + '"/><circle cx="-10" cy="-22" r="10" fill="' + c + '"/><circle cx="10" cy="-22" r="10" fill="' + c + '"/></g>';
+}
+function trees(y, n) {
+  let s = ''; const cs = ['#e07a5f', '#e3a857', '#d1495b', '#c9803a'];
+  for (let i = 0; i < n; i++) s += tree(20 + i * (380 / Math.max(1, n - 1)), y + (i % 2) * 8, 1 + (i % 3) * 0.2, cs[i % cs.length]);
+  return s;
+}
+function hills(y) { return '<path d="M0 ' + y + 'Q100 ' + (y - 40) + ' 200 ' + y + 'T400 ' + (y - 10) + 'V300H0Z" fill="#7aa35e"/><path d="M0 ' + (y + 30) + 'Q120 ' + (y - 5) + ' 260 ' + (y + 30) + 'T400 ' + (y + 20) + 'V300H0Z" fill="#8cb86a"/>'; }
+function person(x, y, s, body, hair) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-14 0q0-34 14-34t14 34z" fill="' + body + '"/><circle cy="-44" r="11" fill="#c98f6a"/>' +
+    '<path d="M-12-46q12-16 24 0" fill="' + hair + '"/><circle cx="-4" cy="-44" r="1.5" fill="#1f2a2c"/><circle cx="4" cy="-44" r="1.5" fill="#1f2a2c"/></g>';
+}
+function gamePast(need, done) {
+  leafChoice(need, done, {
+    bank: PAST, task: 'It already happened. Which word tells it right?', unit: 'lines told',
+    art: sky(400, 300) + trees(196, 6) + water(220, 400, 300) + '<g fill="#b8a88a" stroke="#7a6a54" stroke-width="2">' + [0, 1, 2, 3].map(i => '<rect x="0" y="' + (196 + i * 16) + '" width="' + (130 - i * 26) + '" height="16"/>').join('') + '</g>' + person(40, 196, 1.2, '#9b6fb0', '#e8e4da'),
+    make: r => ({ html: '<span class="q sm">' + r[1].replace('___', gap) + '</span><small>(' + r[0] + ')</small>', opts: r.slice(2), ans: r[2] })
+  });
+}
+function gameSuffix(need, done) {
+  leafChoice(need, done, {
+    bank: SUFF, task: 'Which word means...', unit: 'crossings earned',
+    art: sky(400, 300) + water(200, 400, 300) + '<path d="M330 200q-10-60 20-100" stroke="#5a3a2a" stroke-width="8" fill="none"/>' +
+      [0, 1, 2, 3, 4, 5].map(i => '<path d="M350 ' + (100 + i * 4) + 'q' + (-30 + i * 12) + ' 40 ' + (-40 + i * 16) + ' 90" stroke="#81b29a" stroke-width="5" fill="none"/>').join('') +
+      '<g class="bob"><rect x="60" y="232" width="140" height="18" fill="#a8744a" stroke="#5a3a2a" stroke-width="2"/></g>' + person(110, 232, 1, '#3d8fa6', '#5a3a2a'),
+    make: r => ({ html: '<span class="meaning">' + r[0] + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+function gameFact(need, done) {
+  leafChoice(need, done, {
+    bank: FO, task: 'A fact can be checked. An opinion is what someone thinks.', unit: 'sorted', dur: [0, 12000, 10000, 8000][S.level],
+    art: sky(400, 300) + '<rect y="250" width="400" height="50" fill="#c9b48a"/>' + awning(10, 180, 112, '#e07a5f') + awning(144, 180, 112, '#81b29a') + awning(278, 180, 112, '#9b6fb0'),
+    make: r => ({ html: '<span class="q sm">' + r[0] + '</span>', opts: ['Fact', 'Opinion'], ans: r[1], keep: true })
+  });
+}
+function gameIdiom(need, done) {
+  leafChoice(need, done, {
+    bank: IDIOM, task: 'What does the innkeeper really mean?', unit: 'sayings understood',
+    art: room('#9a6a4a') + windowPane(30, 40) + '<rect x="240" y="120" width="140" height="180" fill="#7a6a5a" stroke="#3a2a22" stroke-width="3"/><rect x="268" y="200" width="84" height="100" fill="#2a2030"/>' +
+      '<path class="glow" d="M310 300c-22 0-26-26-10-42c2 12 8 12 8 0c0-14 8-22 14-30c0 18 16 26 12 48c-2 14-10 24-24 24z" fill="#e3a857"/>' + person(150, 300, 1.3, '#d1495b', '#3a2a22'),
+    make: r => ({ html: '<span class="q sm">' + r[0] + '</span>', opts: r.slice(1), ans: r[1], cls: 'long' })
+  });
+}
+function gameCompare(need, done) {
+  let pumpkins = '';
+  [[50, 270, 1.4], [120, 278, .9], [300, 272, 1.2], [360, 280, .8]].forEach(p => {
+    pumpkins += '<g transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + p[2] + ')"><ellipse rx="20" ry="14" fill="#e3843a"/><ellipse rx="8" ry="14" fill="#f09a4a"/><rect x="-2" y="-20" width="4" height="8" fill="#5a7a3a"/></g>';
+  });
+  leafChoice(need, done, {
+    bank: COMPAR, task: 'Which word settles the argument?', unit: 'arguments settled',
+    art: sky(400, 300) + hills(200) + '<g transform="translate(300 214)"><rect x="-34" y="-40" width="68" height="40" fill="#d1495b" stroke="#5a2a2a" stroke-width="2"/><polygon points="-40,-40 40,-40 0,-70" fill="#7a3a3a"/></g>' + pumpkins,
+    make: r => ({ html: '<span class="q sm">' + r[0].replace('___', gap) + '</span><small>(' + r[1] + ')</small>', opts: r.slice(2), ans: r[2] })
+  });
+}
+function gameSeq(need, done) {
+  let n = 0; const next = deck(SEQ);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the events in the order they happened</p></div>' +
+    '<div class="evts" id="evts"></div><p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    const ev = next(); let idx = 0, tiles;
+    do { tiles = shuffle(ev.slice()); } while (tiles.join() === ev.join());
+    $('#prog').textContent = n + ' of ' + need + ' pages sorted';
+    const el = $('#evts'); el.innerHTML = '';
+    tiles.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'evt'; b.innerHTML = '<span class="no"></span>' + t; b._v = t;
+      b.onclick = () => {
+        if (t !== ev[idx]) { if (!miss()) showRight(rightBtn(el, ev[idx]), () => {}); return; }
+        idx++; b.disabled = true; b.querySelector('.no').textContent = idx;
+        if (idx < ev.length) { beep(440 + idx * 70, 0.1); return; }
+        hit(); n++; timer = setTimeout(n >= need ? done : ask, 700);
+      };
+      el.append(b);
+    });
+  };
+  ask();
+}
+function gameContext(need, done) {
+  leafChoice(need, done, {
+    bank: CTX, task: 'Use the words around it. What does the <b>highlighted</b> word mean?', unit: 'words written', dur: [0, 26000, 22000, 18000][S.level],
+    art: room('#a0745a') + windowPane(286, 30) + '<g transform="translate(326 75)"><circle r="20" fill="none" stroke="#7a4a3a" stroke-width="4"/><path d="M-20 0h40M0-20v40" stroke="#7a4a3a" stroke-width="3"/></g>' +
+      '<rect y="238" width="400" height="62" fill="#7a4a3a"/><rect y="230" width="400" height="10" fill="#c08a5a"/>' + pip(80, 230, 1.6) + margin(200, 222, 1.2),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace(/\*(.+?)\*/, '<mark>$1</mark>') + '</span>', opts: r.slice(1), ans: r[1], cls: 'phr' })
+  });
+}
+
+/* ---------- chapter four word banks ---------- */
+/* commas in a list: start of sentence, end of sentence, the things in the list */
+const LISTS = [
+  ['We packed ', ' for the voyage.', ['bread', 'apples', 'cheese', 'rope']], ['Ben likes ', '.', ['poems', 'maps', 'riddles']],
+  ['The gulls stole ', ' from the deck.', ['fish', 'buttons', 'a sock']], ['Rosa bought ', ' at the market.', ['ink', 'paper', 'string', 'glue']],
+  ['We saw ', ' on the shore.', ['crabs', 'seals', 'shells']], ['Jack brought ', '.', ['a pencil', 'a notebook', 'his library card']],
+  ['The cook needs ', ' for the stew.', ['carrots', 'onions', 'potatoes', 'salt']], ['The flags were ', '.', ['red', 'yellow', 'blue']]
+];
+/* dialogue: speaker, speaking word, what was said, and where the speaker goes */
+const DIAL = [
+  ['Rosa', 'said', 'We sail at dawn', 'after'], ['Jack', 'asked', 'Is that the sea', 'ask'], ['Ben', 'whispered', 'I can smell salt', 'after'],
+  ['The cook', 'shouted', 'Supper is ready', 'after'], ['Jack', 'asked', 'How far is Quillmouth', 'ask'], ['Rosa', 'said', 'Hold on tight', 'before'],
+  ['Ben', 'said', 'I have never seen a whale', 'before'], ['The captain', 'asked', 'Who left the hatch open', 'ask'], ['Jack', 'said', 'I can see the fair', 'before']
+];
+/* pronouns: highlighted words in braces, the pronoun, then wrong ones */
+const PRON = [
+  ['{Rosa} steered the barge.', 'She', 'Her', 'They', 'It'], ['{Jack and Ben} read on deck.', 'They', 'Them', 'He', 'We'],
+  ['The gull took {the sandwich}.', 'it', 'him', 'them', 'they'], ['Rosa waved to {Jack}.', 'him', 'he', 'his', 'them'],
+  ['{The old rope} snapped in the wind.', 'It', 'They', 'Him', 'Them'], ['The cook gave soup to {Rosa and me}.', 'us', 'we', 'them', 'our'],
+  ['{Ben} polished his spectacles.', 'He', 'Him', 'She', 'It'], ['Jack thanked {the sailors}.', 'them', 'they', 'him', 'it'],
+  ['{My friends and I} saw a whale.', 'We', 'Us', 'They', 'Them'], ['Rosa showed the map to {Ben}.', 'him', 'he', 'her', 'it'],
+  ['{The gulls} squawked all night.', 'They', 'Them', 'It', 'He'], ['Please give the letter to {Rosa}.', 'her', 'she', 'him', 'them']
+];
+/* subject and verb agreement */
+const AGREE = [
+  ['The gulls ___ over the harbor.', 'fly', 'flies'], ['A gull ___ over the harbor.', 'flies', 'fly'], ['Jack ___ every evening.', 'reads', 'read'],
+  ['The sailors ___ songs on deck.', 'sing', 'sings'], ['Ben ___ his glasses.', 'cleans', 'clean'], ['The waves ___ against the rocks.', 'crash', 'crashes'],
+  ['Each wave ___ against the rocks.', 'crashes', 'crash'], ['Rosa and Jack ___ the map.', 'study', 'studies'], ['The cook ___ the soup.', 'stirs', 'stir'],
+  ['My friends ___ to the fair.', 'go', 'goes'], ['The bell ___ at noon.', 'rings', 'ring'], ['They ___ the anchor.', 'drop', 'drops'],
+  ['She ___ the rope.', 'pulls', 'pull'], ['The crabs ___ sideways.', 'walk', 'walks'], ['Everyone ___ the fireworks.', 'loves', 'love'],
+  ['The children ___ on the beach.', 'play', 'plays']
+];
+/* similes and metaphors */
+const SIM = [
+  ['The sea was as smooth as glass.', 'Simile'], ['Jack ran like the wind.', 'Simile'], ['The sails were white like snow.', 'Simile'],
+  ['Ben is as busy as a bee.', 'Simile'], ['The moon looked like a silver coin.', 'Simile'], ['The fog crept in like a cat.', 'Simile'],
+  ['The old sailor was as tough as leather.', 'Simile'], ['Her voice was like a bell.', 'Simile'],
+  ['The sea was a sheet of glass.', 'Metaphor'], ['The stars were diamonds in the sky.', 'Metaphor'], ['The classroom was a zoo.', 'Metaphor'],
+  ['Rosa is a walking dictionary.', 'Metaphor'], ['The wind was a howling wolf.', 'Metaphor'], ['The harbor was a forest of masts.', 'Metaphor'],
+  ['His words were music to her ears.', 'Metaphor'], ['The moon was a silver coin.', 'Metaphor']
+];
+/* possessives: who owns what, the right label, then wrong labels */
+const POSS = [
+  ['the hat belonging to the captain', "the captain's hat", 'the captains hat', "the captains' hat", 'the captain hat'],
+  ['the nest belonging to one gull', "the gull's nest", 'the gulls nest', "the gulls' nest", 'the gull nest'],
+  ['the nests belonging to many gulls', "the gulls' nests", "the gull's nests", 'the gulls nests', "the gulls's nests"],
+  ['the cargo belonging to two ships', "the ships' cargo", "the ship's cargo", 'the ships cargo', "the ships's cargo"],
+  ['the glasses belonging to Ben', "Ben's glasses", 'Bens glasses', "Bens' glasses", 'Ben glasses'],
+  ['the toys belonging to the children', "the children's toys", "the childrens' toys", 'the childrens toys', 'the children toys'],
+  ['the map belonging to Rosa', "Rosa's map", 'Rosas map', "Rosas' map", 'Rosa map'],
+  ['the nets belonging to the fishermen', "the fishermen's nets", "the fishermens' nets", 'the fishermens nets', "the fisherman's nets"],
+  ['the boots belonging to the sailors', "the sailors' boots", "the sailor's boots", 'the sailors boots', "the sailors's boots"],
+  ['the shells belonging to the crabs', "the crabs' shells", "the crab's shells", 'the crabs shells', "the crabs's shells"],
+  ['the books belonging to Jack', "Jack's books", 'Jacks books', "Jacks' books", 'Jack books']
+];
+/* joining words: the sentence, the right word, then words that do not fit */
+const CONJ = [
+  ['Jack was nervous, ___ he read the story anyway.', 'but', 'so', 'because'], ['The crowd went quiet ___ they wanted to hear every word.', 'because', 'but', 'so'],
+  ['It started to rain, ___ we opened our umbrellas.', 'so', 'because', 'but'], ['Jack bought a pencil ___ a notebook.', 'and', 'because', 'so'],
+  ['The fair was crowded, ___ we walked slowly.', 'so', 'because', 'but'], ['Ben wanted to swim, ___ worms cannot swim.', 'but', 'so', 'because'],
+  ['We left early ___ we wanted good seats.', 'because', 'but', 'so'], ['The sailor was very old, ___ his eyes were bright.', 'but', 'so', 'because'],
+  ['Rosa sells maps ___ poems.', 'and', 'because', 'so'], ['The lanterns were lit, ___ the square glowed.', 'so', 'because', 'but'],
+  ['The baby yawned ___ she was sleepy.', 'because', 'but', 'so']
+];
+
+/* ---------- chapter four mini games ---------- */
+function rocks(y) { return '<path d="M0 ' + y + 'l40-30 30 18 40-26 36 38H0z" fill="#7a7a8a"/><path d="M260 ' + y + 'l50-40 40 24 50-20V' + y + 'z" fill="#6a6a7a"/>'; }
+function gulls(n) { let s = ''; for (let i = 0; i < n; i++) { const x = R(30, 370), y = R(40, 150); s += '<path class="bob" style="animation-delay:-' + i * 0.4 + 's" d="M' + x + ' ' + y + 'q8-8 16 0q8-8 16 0" fill="none" stroke="#f5efe2" stroke-width="3" stroke-linecap="round"/>'; } return s; }
+function oldSailor(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-15 0q0-34 15-34t15 34z" fill="#3d5a8a"/><circle cy="-44" r="11" fill="#c98f6a"/>' +
+    '<path d="M-11-38q11 16 22 0v6q-11 14-22 0z" fill="#e8e4da"/><rect x="-12" y="-58" width="24" height="7" rx="3" fill="#2a2030"/>' +
+    '<circle cx="-4" cy="-46" r="1.5" fill="#1f2a2c"/><circle cx="4" cy="-46" r="1.5" fill="#1f2a2c"/></g>';
+}
+function fairLights() {
+  let s = '<path d="M0 30Q200 70 400 30" fill="none" stroke="#3a2a22" stroke-width="1.5"/>';
+  for (let i = 0; i < 14; i++) s += '<circle class="glow" style="animation-delay:-' + (i % 4) * 0.3 + 's" cx="' + (14 + i * 28) + '" cy="' + (36 + (7 - Math.abs(7 - i)) * 3) + '" r="4.5" fill="' + ['#efb64a', '#f0808c', '#8ccfae'][i % 3] + '"/>';
+  return s;
+}
+function gameComma(need, done) {
+  leafChoice(need, done, {
+    bank: LISTS, task: 'Which sentence uses commas in the list correctly?', unit: 'lists fixed',
+    art: sky(400, 300) + water(210, 400, 300) + '<g fill="#c08a5a" stroke="#5a3a2a" stroke-width="2"><rect x="300" y="170" width="44" height="40"/><rect x="346" y="178" width="40" height="32"/><rect x="322" y="138" width="40" height="32"/></g>' + barge(110, 250, 1.6),
+    make: r => {
+      const its = r[2], last = its[its.length - 1], head = its.slice(0, -1), w = x => r[0] + x + r[1];
+      return {
+        html: "<small>The cook's list</small><span class=\"q sm\">" + its.join(' · ') + '</span>', cls: 'long',
+        opts: [w(head.join(', ') + ', and ' + last), w(head.join(' ') + ' and ' + last), w(its[0] + ' ' + its.slice(1, -1).join(', ') + ', and ' + last), w(head.join(', ') + ' and, ' + last)],
+        ans: w(head.join(', ') + ', and ' + last)
+      };
+    }
+  });
+}
+function gameQuote(need, done) {
+  leafChoice(need, done, {
+    bank: DIAL, task: 'Which line is punctuated correctly?', unit: 'lines printed',
+    art: sky(400, 300) + water(232, 400, 300) + '<rect y="220" width="400" height="14" fill="#a8744a"/>' + person(60, 220, 1.2, '#3d8fa6', '#3a2a22') + person(340, 220, 1.2, '#d1495b', '#e3a857') + oldSailor(260, 220, 1.1),
+    make: r => {
+      const [sp, v, q, kind] = r, spL = sp.replace(/^The /, 'the ');
+      let ans, wrong;
+      if (kind === 'after') { ans = '“' + q + ',” ' + spL + ' ' + v + '.'; wrong = ['“' + q + '” ' + spL + ' ' + v + '.', '“' + q + ', ' + spL + ' ' + v + '.”', q + ',” ' + spL + ' ' + v + '.']; }
+      else if (kind === 'ask') { ans = '“' + q + '?” ' + spL + ' ' + v + '.'; wrong = ['“' + q + '.” ' + spL + ' ' + v + '.', '“' + q + '” ' + spL + ' ' + v + '?', q + '? ' + spL + ' ' + v + '.']; }
+      else { ans = sp + ' ' + v + ', “' + q + '.”'; wrong = [sp + ' ' + v + ' “' + q + '.”', sp + ' ' + v + ', ' + q + '.', sp + ' ' + v + ', “' + q + '.']; }
+      return { html: '<small>' + sp + ' ' + v + ' this</small><span class="q sm">' + q + '</span>', opts: [ans].concat(wrong), ans, cls: 'long' };
+    }
+  });
+}
+function gamePronoun(need, done) {
+  leafChoice(need, done, {
+    bank: PRON, task: 'Which pronoun can replace the <b>highlighted</b> words?', unit: 'messages sent',
+    art: sky(400, 300) + water(220, 400, 300) + rocks(240) + '<path d="M320 200V70" stroke="#5a3a2a" stroke-width="6"/>' +
+      [['#d1495b', 74], ['#efb64a', 104], ['#3d8fa6', 134]].map(f => '<rect x="323" y="' + f[1] + '" width="40" height="26" fill="' + f[0] + '"/>').join(''),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace(/\{(.+?)\}/, '<mark>$1</mark>') + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+function gameAgree(need, done) {
+  leafChoice(need, done, {
+    bank: AGREE, task: 'Which word matches who is doing it?', unit: 'arguments settled', dur: [0, 9000, 7000, 6000][S.level],
+    art: sky(400, 300) + water(230, 400, 300) + '<ellipse cx="200" cy="236" rx="170" ry="26" fill="#d8c49a"/><ellipse cx="200" cy="228" rx="120" ry="16" fill="#8cb86a"/>' + gulls(7),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace('___', gap) + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+function gameSimile(need, done) {
+  leafChoice(need, done, {
+    bank: SIM, task: 'A simile uses <b>like</b> or <b>as</b>. A metaphor says one thing <b>is</b> another.', unit: 'lines sorted',
+    art: DUSK + '<rect width="400" height="150" fill="url(#dusk)"/>' + stars(10, 400, 60) + '<circle cx="300" cy="60" r="18" fill="#f5efe2"/>' +
+      '<rect y="150" width="400" height="150" fill="#2f8196"/><circle cx="300" cy="240" r="18" fill="#f5efe2" opacity=".5"/><path d="M0 150h400" stroke="#c9b48a" stroke-width="3"/>' +
+      '<g class="bob"><path d="M80 170h80q-8 14-20 14h-40q-12 0-20-14z" fill="#a8744a"/></g>' + person(120, 172, .9, '#9b6fb0', '#3a2a22'),
+    make: r => ({ html: '<span class="q sm">' + r[0] + '</span>', opts: ['Simile', 'Metaphor'], ans: r[1], keep: true })
+  });
+}
+function gamePossess(need, done) {
+  leafChoice(need, done, {
+    bank: POSS, task: 'Which label is right?', unit: 'crates labeled',
+    art: room('#8a9aa6') + '<rect y="250" width="400" height="50" fill="#6a5a4a"/>' +
+      [[20, 200], [76, 200], [48, 150], [290, 200], [346, 200], [318, 150]].map(c => '<rect x="' + c[0] + '" y="' + c[1] + '" width="52" height="50" fill="#c08a5a" stroke="#5a3a2a" stroke-width="2"/><rect x="' + (c[0] + 12) + '" y="' + (c[1] + 16) + '" width="28" height="14" fill="#f5efe2"/>').join(''),
+    make: r => ({ html: '<span class="meaning">' + r[0] + '</span>', opts: r.slice(1), ans: r[1], cls: 'phr' })
+  });
+}
+function gameConj(need, done) {
+  leafChoice(need, done, {
+    bank: CONJ, task: 'Which word joins the two parts?', unit: 'lines read', dur: [0, 16000, 13000, 10000][S.level],
+    art: '<rect width="400" height="300" fill="#2a3a5a"/>' + stars(20, 400, 120) + fairLights() + '<rect y="210" width="400" height="90" fill="#7a4a3a"/>' +
+      '<rect x="120" y="200" width="160" height="14" fill="#c08a5a"/>' + pip(200, 200, 1.3) + oldSailor(40, 300, 1.3) + person(360, 300, 1.2, '#81b29a', '#5a3a2a'),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace('___', gap) + '</span>', opts: r.slice(1), ans: r[1] })
+  });
+}
+
+/* ---------- chapter five word banks ---------- */
+/* shades of meaning: weakest to strongest */
+const SHADE = [
+  ['tiny', 'small', 'big', 'enormous'], ['whisper', 'talk', 'shout', 'scream'], ['walk', 'jog', 'run', 'sprint'], ['sip', 'drink', 'gulp'],
+  ['damp', 'wet', 'soaked'], ['okay', 'good', 'great', 'amazing'], ['breeze', 'wind', 'gale', 'hurricane'], ['drizzle', 'shower', 'downpour'],
+  ['glance', 'look', 'stare'], ['cool', 'warm', 'hot', 'scorching'], ['annoyed', 'angry', 'furious'], ['ripple', 'wave', 'tidal wave'], ['tap', 'knock', 'pound']
+];
+/* multiple-meaning words: the word in stars, the meaning here, then other meanings */
+const MULTI = [
+  ['The *bat* flew out of the cave at dusk.', 'a flying animal', 'a stick for hitting a ball', 'to blink your eyes', 'a kind of hat'],
+  ['Jack swung the *bat* and hit the ball.', 'a stick for hitting a ball', 'a flying animal', 'a kind of bird', 'a small boat'],
+  ['The heron stood on the *bank* of the river.', 'the land beside a river', 'a place to keep money', 'to tilt a plane', 'a loud noise'],
+  ['Ms. Rosa put her coins in the *bank*.', 'a place to keep money', 'the land beside a river', 'a kind of fish', 'a tall hill'],
+  ['Ben could not *bear* to stop reading.', 'stand or put up with', 'a large furry animal', 'without clothes', 'to carry a load'],
+  ['The boat drifted along with the *current*.', 'moving water', 'happening now', 'a kind of berry', 'electricity'],
+  ['Please *watch* the pot so it does not boil over.', 'look at carefully', 'a clock you wear', 'a guard at night', 'a kind of soup'],
+  ['Walter checked the time on his *watch*.', 'a clock you wear', 'look at carefully', 'a lookout on a ship', 'a sailor’s hat'],
+  ['The *bark* of the old tree was rough.', 'the outside of a tree', 'the sound a dog makes', 'a small sailing ship', 'a loud laugh'],
+  ['Jack used the *key* to open the chest.', 'a tool that opens a lock', 'a small island', 'the most important part', 'a musical note'],
+  ['The guide told us to *duck* under the branch.', 'bend down quickly', 'a water bird', 'a kind of cloth', 'to swim fast'],
+  ['The pack was *light*, so Jack carried it easily.', 'not heavy', 'brightness', 'pale in color', 'to start a fire']
+];
+/* kinds of sentences */
+const TYPES = [
+  ['The herons nest near the falls.', 'Statement'], ['Walter has sailed around the world.', 'Statement'], ['The water is very cold.', 'Statement'], ['Jack wrote a story about a fox.', 'Statement'],
+  ['How tall are the falls?', 'Question'], ['Did you bring the map?', 'Question'], ['Where do herons sleep?', 'Question'], ['Can Ben read in the dark?', 'Question'],
+  ['Pass me the rope.', 'Command'], ['Stand back from the edge.', 'Command'], ['Please close the hatch.', 'Command'], ['Hold the map steady.', 'Command'],
+  ['What a huge waterfall!', 'Exclamation'], ['How cold the water is!', 'Exclamation'], ['Wow, that heron is huge!', 'Exclamation'], ['I cannot believe we made it!', 'Exclamation']
+];
+/* complete sentences and fragments */
+const FRAG = [
+  ['The echo answered back.', 'Complete'], ['Ben read by candlelight.', 'Complete'], ['We climbed the narrow path.', 'Complete'], ['The gorge was deep and dark.', 'Complete'],
+  ['Jack shouted his name.', 'Complete'], ['Walter laughed.', 'Complete'], ['Rain fell.', 'Complete'],
+  ['Through the narrow gorge.', 'Fragment'], ['Climbing over the rocks.', 'Fragment'], ['The tall old heron by the water.', 'Fragment'], ['Because the path was slippery.', 'Fragment'],
+  ['When the echo stopped.', 'Fragment'], ['After lunch on the bridge.', 'Fragment'], ['Ran down the path.', 'Fragment']
+];
+/* Greek and Latin roots: root, meaning, a word with it, then words without it */
+const ROOTS = [
+  ['graph', 'write', 'autograph', 'telephone', 'aquarium', 'export'], ['tele', 'far', 'telescope', 'biology', 'portable', 'geography'],
+  ['aqua', 'water', 'aquarium', 'autograph', 'microphone', 'telescope'], ['port', 'carry', 'portable', 'phonics', 'biology', 'aquatic'],
+  ['bio', 'life', 'biology', 'geometry', 'portable', 'telegraph'], ['phon', 'sound', 'microphone', 'geology', 'portable', 'aquarium'],
+  ['micro', 'small', 'microscope', 'telephone', 'export', 'biology'], ['geo', 'earth', 'geology', 'autograph', 'microphone', 'aquarium'],
+  ['scope', 'look at', 'telescope', 'portable', 'phonics', 'geology'], ['spect', 'look', 'inspect', 'transport', 'telephone', 'biome'],
+  ['struct', 'build', 'construct', 'describe', 'telephone', 'aquarium'], ['scrib', 'write', 'describe', 'construct', 'portable', 'geology'],
+  ['dict', 'say', 'predict', 'transport', 'microscope', 'biology'], ['rupt', 'break', 'erupt', 'portable', 'telescope', 'phonics']
+];
+/* adverbs: the adverb is marked |d. A full stop is added at the end. */
+const ADV = [
+  'The heron waded slowly|d through the reeds', 'Ben read quietly|d in his corner', 'Walter laughed loudly|d at the joke', 'The ferry moved gently|d across the lake',
+  'Jack quickly|d packed his bag', 'We will leave tomorrow|d', 'The fog lifted suddenly|d', 'Ms. Rosa carefully|d unrolled the map',
+  'The children waited patiently|d by the dock', 'Snow fell softly|d on the water', 'Jack always|d reads before bed', 'The bell rang twice|d'
+];
+/* main idea: a paragraph, what it is mostly about, then details or ideas it is not about */
+const MAIN = [
+  ['Herons are tall wading birds. They stand very still in shallow water. When a fish swims close, they strike fast with their sharp beaks. Then they swallow the fish whole.',
+    'How herons catch fish', 'Why herons are tall', 'Where fish like to swim', 'How to build a nest'],
+  ['Ben loves every kind of book. He reads poems in the morning and adventure stories at night. On rainy days he reads maps and cookbooks. He has never met a book he did not want to open.',
+    'Ben loves to read all kinds of books.', 'Ben likes rainy days.', 'Ben cooks dinner.', 'Ben is afraid of maps.'],
+  ['The Spring Library has no librarian. Travelers who reach it leave one story on the shelves. Then they may take one story home. That way the shelves are never empty.',
+    'Travelers share stories at the Spring Library.', 'The library needs a librarian.', 'Stories are hard to write.', 'The shelves are made of stone.'],
+  ['Making paper by hand takes time. First the miller soaks old rags in water. Then he mashes them into pulp. Finally he spreads the pulp on a screen to dry.',
+    'The steps for making paper by hand', 'Why rags get dirty', 'How to fix a screen', 'Where the miller lives'],
+  ['Walter sailed for seventy years. He crossed oceans, rode out storms and saw whales as big as houses. In every port he wrote the start of a new story. He kept them all in a wooden chest.',
+    'Walter had a long life at sea, full of stories.', 'Whales are as big as houses.', 'Wooden chests are strong.', 'Storms are dangerous.'],
+  ['Rivers start small. Many begin as a spring or as melting snow high in the mountains. Little streams join together as they flow downhill. By the time a river reaches the sea, it can be very wide.',
+    'How a river grows from small to wide', 'Why snow melts', 'How to climb a mountain', 'Why the sea is salty'],
+  ['Jack used to hide when it was his turn to read aloud. Now he reads to the whole library every week. He still gets nervous, but he practices first. Reading aloud has become his favorite thing.',
+    'Jack went from fearing reading aloud to loving it.', 'Jack likes to hide.', 'The library is very big.', 'Practice is boring.'],
+  ['Moths are not all the same. Some are as small as a grain of rice. Others are wider than your hand. Many have bright patterns, and some even look like leaves.',
+    'Moths come in many sizes and patterns.', 'Moths eat leaves.', 'Rice is very small.', 'Moths only fly at night.'],
+  ['The ferry on Cloud Lake is very old. Its paint is faded and its ropes are gray. But every morning the ferry keeper oils the gears and polishes the bell. The ferry has not missed a trip in fifty years.',
+    'The old ferry is well cared for and reliable.', 'The ferry needs new paint.', 'Gears need oil.', 'The lake is cloudy.']
+];
+
+/* ---------- chapter five mini games ---------- */
+function peaks(y) {
+  return '<polygon points="-20,' + y + ' 70,' + (y - 130) + ' 160,' + y + '" fill="#7a8a9a"/><polygon points="70,' + (y - 130) + ' 50,' + (y - 100) + ' 92,' + (y - 100) + '" fill="#f5efe2"/>' +
+    '<polygon points="110,' + y + ' 230,' + (y - 170) + ' 350,' + y + '" fill="#6a7a8a"/><polygon points="230,' + (y - 170) + ' 202,' + (y - 130) + ' 258,' + (y - 130) + '" fill="#f5efe2"/>' +
+    '<polygon points="280,' + y + ' 360,' + (y - 110) + ' 440,' + y + '" fill="#8a9aa8"/><polygon points="360,' + (y - 110) + ' 344,' + (y - 88) + ' 376,' + (y - 88) + '" fill="#f5efe2"/>';
+}
+function heron(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0 0v-30M6 0v-30" stroke="#3a3a4a" stroke-width="2.5"/><ellipse cx="3" cy="-40" rx="14" ry="10" fill="#c8d2dc"/>' +
+    '<path d="M12-44q10-10 4-26" fill="none" stroke="#c8d2dc" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="-72" r="5" fill="#c8d2dc"/><path d="M20-72h14" stroke="#e3a857" stroke-width="3"/></g>';
+}
+function cattails(y) {
+  let s = '';
+  for (let i = 0; i < 14; i++) { const x = 10 + i * 29, h = R(50, 90); s += '<path d="M' + x + ' ' + y + 'q-4-' + h / 2 + ' 2-' + h + '" fill="none" stroke="#5a8a4a" stroke-width="3"/>' + (i % 2 ? '<ellipse cx="' + (x + 2) + '" cy="' + (y - h + 6) + '" rx="3.5" ry="10" fill="#7a4a2a"/>' : ''); }
+  return s;
+}
+function chest(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-40" y="-36" width="80" height="36" fill="#7a4a3a" stroke="#3a2a22" stroke-width="2"/><path d="M-40-36q40-24 80 0" fill="#8a5a3a" stroke="#3a2a22" stroke-width="2"/>' +
+    '<rect x="-6" y="-30" width="12" height="14" fill="#efb64a"/><path d="M-40-22h80" stroke="#efb64a" stroke-width="3"/></g>';
+}
+function gameShade(need, done) {
+  let n = 0; const next = deck(SHADE);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the words from <b>weakest</b> to <b>strongest</b></p></div>' +
+    '<div class="arena">' + backdrop(room('#8a6a52') + windowPane(286, 26) + '<rect y="250" width="400" height="50" fill="#5a3a2a"/>' + chest(200, 262, 1.6) + oldSailor(60, 262, 1.4)) +
+    '<div class="cards" id="cards"></div></div><p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    const set = next(); let idx = 0, tiles;
+    do { tiles = shuffle(set.slice()); } while (tiles.join() === set.join());
+    $('#prog').textContent = n + ' of ' + need + ' sets sorted';
+    const el = $('#cards'); el.innerHTML = '';
+    tiles.forEach(w => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'idx'; b.textContent = w;
+      b.onclick = () => {
+        if (w !== set[idx]) { if (!miss()) showRight([...el.children].find(x => x.textContent === set[idx]), () => {}); return; }
+        b.disabled = true; idx++;
+        if (idx < set.length) { beep(400 + idx * 90, 0.1); return; }
+        hit(); n++; timer = setTimeout(n >= need ? done : ask, 400);
+      };
+      el.append(b);
+    });
+  };
+  ask();
+}
+function gameMulti(need, done) {
+  leafChoice(need, done, {
+    bank: MULTI, task: 'This word has more than one meaning. Which meaning fits here?', unit: 'meanings found',
+    art: sky(400, 300) + water(220, 400, 300) + cattails(240) + heron(320, 250, 1.4),
+    make: r => ({ html: '<span class="q sm">' + r[0].replace(/\*(.+?)\*/, '<mark>$1</mark>') + '</span>', opts: r.slice(1), ans: r[1], cls: 'phr' })
+  });
+}
+function gameTypes(need, done) {
+  leafChoice(need, done, {
+    bank: TYPES, task: 'What kind of sentence is it?', unit: 'calls sorted',
+    art: sky(400, 300) + '<rect x="0" y="40" width="120" height="260" fill="#7a6a5a"/><rect x="280" y="40" width="120" height="260" fill="#6a5a4a"/>' +
+      '<rect x="120" y="40" width="160" height="260" fill="#8fd0d8"/><g stroke="#f5efe2" stroke-width="3" opacity=".8">' + [140, 170, 200, 230, 260].map(x => '<path d="M' + x + ' 40v260"/>').join('') + '</g>' +
+      heron(60, 40, 1.1) + heron(330, 40, 1.1) + water(270, 400, 300),
+    make: r => ({ html: '<span class="q sm">' + r[0] + '</span>', opts: ['Statement', 'Question', 'Command', 'Exclamation'], ans: r[1], keep: true, cls: 'phr' })
+  });
+}
+function gameFrag(need, done) {
+  leafChoice(need, done, {
+    bank: FRAG, task: 'A complete sentence has someone or something, and what they do or are.', unit: 'echoes judged',
+    art: sky(400, 300) + '<path d="M0 0h150l-30 80 20 90-30 130H0z" fill="#7a5a4a"/><path d="M400 0H250l30 70-24 100 34 130h110z" fill="#6a4a3a"/>' + water(260, 400, 300),
+    make: r => ({ html: '<span class="q sm">' + r[0] + '</span>', opts: ['Complete', 'Fragment'], ans: r[1], keep: true })
+  });
+}
+function gameRoots(need, done) {
+  leafChoice(need, done, {
+    bank: ROOTS, task: 'Which word grew from this root?', unit: 'carvings matched',
+    art: sky(400, 300) + water(240, 400, 300) + '<path d="M0 170h400v30H0z" fill="#a89a84"/><path d="M60 300V230a80 60 0 0 1 120 0V300M220 300V230a80 60 0 0 1 120 0V300" fill="#a89a84"/>' +
+      '<g fill="#8a7c66">' + [10, 70, 130, 190, 250, 310, 370].map(x => '<rect x="' + x + '" y="174" width="50" height="22" rx="2"/>').join('') + '</g>',
+    make: r => ({ html: '<small>The root</small><span class="big">' + r[0] + '</span><small style="margin-top:6px">means <b>' + r[1] + '</b></small>', opts: r.slice(2), ans: r[2] })
+  });
+}
+function gameAdverb(need, done) {
+  let n = 0; const next = deck(ADV);
+  screen.innerHTML =
+    '<div class="prompt"><p class="task">Tap the <b>adverb</b>: the word that tells how, when or where.</p></div>' +
+    '<div class="arena">' + backdrop(sky(400, 300) + peaks(210) + '<rect y="200" width="400" height="100" fill="#5aa8bc"/><g fill="#f5efe2" opacity=".55"><ellipse cx="90" cy="214" rx="70" ry="10"/><ellipse cx="300" cy="226" rx="90" ry="12"/></g>' + barge(200, 262, 1.4)) +
+    '<div class="leaf"><div class="wordline" id="words"></div></div></div><p class="prog" id="prog"></p>';
+  const ask = () => {
+    clearTimer();
+    const toks = next().split(' ').map(t => { const p = t.split('|'); return { w: p[0], d: p[1] === 'd' }; });
+    $('#prog').textContent = n + ' of ' + need + ' answers found';
+    const el = $('#words'); el.innerHTML = '';
+    toks.forEach((k, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = k.w + (i === toks.length - 1 ? '.' : ''); b._d = k.d;
+      b.onclick = () => {
+        if (k.d) { b.classList.add('right'); hit(); n++; el.querySelectorAll('button').forEach(x => { x.onclick = null; }); timer = setTimeout(n >= need ? done : ask, 450); }
+        else { b.disabled = true; if (!miss()) showRight([...el.querySelectorAll('button')].find(x => x._d), () => { prNext(); ask(); }); }
+      };
+      el.append(b);
+    });
+  };
+  ask();
+}
+function gameMainIdea(need, done) {
+  leafChoice(need, done, {
+    bank: MAIN, task: 'What is this paragraph <b>mostly</b> about?', unit: 'stories chosen', dur: [0, 40000, 34000, 28000][S.level],
+    art: room('#9a9080') + '<g fill="#7a5640">' + [0, 300].map(x => '<rect x="' + x + '" width="100" height="300"/>').join('') + '</g>' + shelves(0, 0, 0).slice(0, 0),
+    make: r => ({ html: '<span class="para">' + r[0] + '</span>', opts: r.slice(1), ans: r[1], cls: 'long' })
+  });
+}
+
+boot();
+/* keyboard (Chromebook): number keys pick answer buttons and scene targets (each target shows its number), digits and + - * / type on a keypad,
+   arrow keys move between scene targets and Space picks one, Enter confirms (the main button of a game or a story card),
+   and on the depth rope kids type the number and press Enter */
+const KB_SKIP = '.choices, .keys, .card, .stop, .tab, .go, .rope';
+function kbVis(el) { return el.offsetParent !== null; }
+function kbTargets() {
+  return [...document.querySelectorAll('#screen button')].filter(b => kbVis(b) && !b.closest(KB_SKIP));
+}
+function kbMark() {
+  document.querySelectorAll('#screen [data-kb]').forEach(b => { if (!b.isConnected || !kbVis(b) || b.closest(KB_SKIP)) b.removeAttribute('data-kb'); });
+  const t = kbTargets(), show = t.length <= 16;
+  t.forEach((b, i) => {
+    if (!show) { b.removeAttribute('data-kb'); return; }
+    if (b.dataset.kb !== String(i + 1)) b.dataset.kb = i + 1;
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    b.classList.toggle('kbsm', b.offsetWidth < 46 || b.offsetHeight < 34);
+    let e = b, inside = false;
+    while (e && !e.matches('#screen, .arena')) { if (getComputedStyle(e).overflow !== 'visible') { inside = true; break; } e = e.parentElement; }
+    b.classList.toggle('kbin', inside);
+  });
+}
+let kb = '', kbT = null, kbRope = '';
+new MutationObserver(() => requestAnimationFrame(kbMark)).observe(document.getElementById('screen'), { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+function kbPickNum(list, key, label) {
+  /* type a number: a single digit picks at once unless a longer match is possible, then waits a moment */
+  clearTimeout(kbT); kb += key;
+  const exact = list.find(b => label(b) === kb), more = list.some(b => label(b) !== kb && label(b).startsWith(kb));
+  if (exact && !more) { kb = ''; exact.click(); return; }
+  if (!exact && !more) { kb = ''; return; }
+  kbT = setTimeout(() => { const b = list.find(x => label(x) === kb); kb = ''; if (b && b.isConnected && !b.disabled) b.click(); }, 800);
+}
+function kbMove(t, key) {
+  const cur = t.indexOf(document.activeElement);
+  if (cur < 0) { t[0].focus(); return; }
+  const r0 = t[cur].getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0, dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
+  let best = null, bestD = Infinity;
+  t.forEach((b, i) => {
+    if (i === cur) return;
+    const r = b.getBoundingClientRect(), ox = r.left + r.width / 2 - cx, oy = r.top + r.height / 2 - cy;
+    const along = ox * dx + oy * dy, across = Math.abs(ox * dy + oy * dx);
+    if (along <= 2) return;
+    const d = along + across * 2.5;
+    if (d < bestD) { bestD = d; best = b; }
+  });
+  if (!best) best = t[(cur + (dx + dy > 0 ? 1 : t.length - 1)) % t.length];
+  best.focus();
+}
+function kbRopeShow(rope) { if (kbRope) rope.dataset.typed = kbRope; else rope.removeAttribute('data-typed'); }
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const k = e.key, digit = /^[0-9]$/.test(k);
+  document.documentElement.classList.add('kbon');
+  /* 1. keypads and operator keys */
+  const keys = [...document.querySelectorAll('#screen .keys button')].filter(kbVis);
+  if (keys.length) {
+    const OPS = { '+': '+', '-': '−', '*': '×', 'x': '×', 'X': '×', '/': '÷' };
+    const want = digit ? k : k === 'Enter' ? 'Enter' : (k === 'Backspace' || k === 'Escape') ? 'Clear' : OPS[k] || null;
+    const b = want && keys.find(x => x.textContent.trim() === want);
+    if (b) { e.preventDefault(); if (!b.disabled) b.click(); return; }
+  }
+  /* 2. the depth rope: type the number, Enter drops the anchor there */
+  const rope = [...document.querySelectorAll('#screen .rope')].find(kbVis);
+  if (rope) {
+    const max = +((rope.getAttribute('aria-label') || '').match(/to (\d+)/) || [0, 0])[1];
+    if (digit && kbRope.length < String(max).length) { e.preventDefault(); kbRope = (kbRope + k).replace(/^0+(?=\d)/, ''); kbRopeShow(rope); return; }
+    if (k === 'Backspace' || k === 'Escape') { e.preventDefault(); kbRope = k === 'Escape' ? '' : kbRope.slice(0, -1); kbRopeShow(rope); return; }
+    if (k === 'Enter' && kbRope !== '' && max) {
+      e.preventDefault();
+      const v = Math.min(max, +kbRope), r = rope.getBoundingClientRect();
+      kbRope = ''; kbRopeShow(rope);
+      rope.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + (v / max) * r.width, clientY: r.top + r.height / 2 }));
+      return;
+    }
+    if (digit || k === 'Enter') { e.preventDefault(); return; }
+  }
+  /* 3. scene targets (lanterns, crates, flags, shells, bells, tiles ...) */
+  const t = kbTargets();
+  if (t.length) {
+    if (digit && t.length <= 16) { e.preventDefault(); kbPickNum(t, k, b => b.dataset.kb || ''); return; }
+    if (/^Arrow/.test(k)) { e.preventDefault(); const on = t.filter(b => !b.disabled); if (on.length) kbMove(on, k); return; }
+  }
+  /* 4. answer buttons: type the number shown, or 1 to 9 for word answers */
+  if (digit) {
+    const all = [...document.querySelectorAll('#screen .choices button')].filter(kbVis), opts = all.filter(b => !b.disabled);
+    if (!opts.length) return;
+    const txt = b => b.textContent.trim();
+    e.preventDefault();
+    if (!opts.some(b => /^[0-9]+$/.test(txt(b)))) { const b = all[+k - 1]; if (b && !b.disabled) b.click(); return; }
+    kbPickNum(opts, k, txt);
+    return;
+  }
+  /* 5. Enter confirms: the game's main button, or the first button of a story card */
+  if (k === 'Enter') {
+    const a = document.activeElement;
+    if (a && a.tagName === 'BUTTON' && a.closest('#screen') && (a.matches('.go') || a.closest('.card, .choices, .keys'))) return;
+    const go = [...document.querySelectorAll('#screen .go:not(.alt)')].find(b => kbVis(b) && !b.disabled);
+    if (go) { e.preventDefault(); go.click(); }
+  }
+});
+/* fit every screen without scrolling: long story cards shrink their picture and text, play areas give up height to the buttons below */
+function fitScreen() {
+  const scr = document.getElementById('screen'); if (!scr) return;
+  const c = scr.querySelector('.card'), a = scr.querySelector('.arena');
+  if (c) {
+    c.classList.remove('fit1', 'fit2', 'fit3');
+    for (const k of ['fit1', 'fit2', 'fit3']) { if (scr.scrollHeight <= scr.clientHeight) break; c.classList.add(k); }
+  }
+  if (a) {
+    a.style.height = '';
+    const o = scr.scrollHeight - scr.clientHeight;
+    if (o > 0) {
+      a.style.height = Math.max(140, Math.floor(a.getBoundingClientRect().height) - o) + 'px';
+      const o2 = scr.scrollHeight - scr.clientHeight;
+      if (o2 > 0) a.style.height = Math.max(140, parseFloat(a.style.height) - o2) + 'px';
+    }
+  }
+  const m = scr.querySelector('.mapwrap .map');
+  if (m) {
+    /* a long stop panel on a small screen: shrink the map, keeping its drawn shape */
+    m.style.width = ''; m.style.height = '';
+    const o = scr.scrollHeight - scr.clientHeight;
+    if (o > 0) { const r = m.offsetWidth / m.offsetHeight, h = Math.max(180, m.offsetHeight - o); m.style.height = h + 'px'; m.style.width = h * r + 'px'; }
+    const p = scr.querySelector('#panel');
+    if (p && !p.dataset.fit) { p.dataset.fit = 1; new MutationObserver(() => requestAnimationFrame(fitScreen)).observe(p, { childList: true }); }
+  }
+}
+let fitQ = false;
+/* refit when anything on the screen changes, including a new question's text or answer buttons, not only a new game screen */
+new MutationObserver(() => { if (fitQ) return; fitQ = true; requestAnimationFrame(() => { fitQ = false; fitScreen(); }); }).observe(document.getElementById('screen'), { childList: true, subtree: true, characterData: true });
+addEventListener('resize', fitScreen);
+
+/* ---------- Beat the clock: replay a cleared stop against a stopwatch ----------
+   Wrong answers (and timeouts) add 5 seconds instead of costing a bookmark, so the run cannot be lost.
+   Best time per stop is saved on the device. Stars come only from normal play and never change here.
+   Keyboard: T on the map starts Beat the clock for the selected stop; Enter starts the clock. */
+let CLK = null, clkIv = null;
+const CLK_KEY = 'inkwater-times', CLK_LIVES = '#marks';
+const clkGet = () => { try { return JSON.parse(localStorage.getItem(CLK_KEY)) || {}; } catch (e) { return {}; } };
+const clkFmt = ms => { const t = Math.max(0, ms) / 1000, m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+const clkNow = () => (CLK && CLK.t0 ? Date.now() - CLK.t0 : 0) + (CLK ? CLK.pen * 1000 : 0);
+function clkShow() {
+  const el = $(CLK_LIVES); if (!el || !CLK) return;
+  const t = clkFmt(clkNow());
+  el.classList.add('clk'); el.textContent = '⏱ ' + t; el.setAttribute('aria-label', 'Time ' + t);
+}
+function clkStop() {
+  clearInterval(clkIv); clkIv = null; CLK = null;
+  const el = $(CLK_LIVES); if (el) el.classList.remove('clk', 'pen');
+}
+const _clkHud = hud;
+hud = function (label) { _clkHud(label); if (CLK) clkShow(); };
+const _clkMiss = miss;
+miss = function () {
+  if (!CLK) return _clkMiss();
+  S.streak = 0; CLK.pen += 5;
+  beep(170, 0.25, 'square'); replay(screen, 'shake');
+  const el = $(CLK_LIVES); clkShow();
+  if (el) { el.classList.add('pen'); setTimeout(() => el.classList.remove('pen'), 700); }
+  return false;
+};
+const _clkMap = map;
+map = function (from) { clkStop(); return _clkMap(from); };
+const _clkPlay = sail;
+sail = function (i) { clkStop(); return _clkPlay(i); };
+const _clkPick = pick;
+pick = function (i) {
+  _clkPick(i);
+  if (!myStars()[i]) return;
+  const panel = $('#panel');
+  buttons(panel, [['⏱ Beat the clock', () => clock(i), true]]);
+  panel.lastElementChild.id = 'clockbtn';
+};
+function clock(i) {
+  const s = stops()[i], best = clkGet()[curCh + '-' + i];
+  sail(i);
+  CLK = { i, t0: 0, pen: 0 };
+  M = { retry: () => clock(i), exit: () => map(), exitLabel: 'Back to the map' };
+  clkShow();
+  const c = screen.querySelector('.card'), go = c && c.querySelector('.go:not(.alt)'), h = c && c.querySelector('h2');
+  if (!go) return;
+  const note = document.createElement('p');
+  note.className = 'clknote';
+  note.textContent = '⏱ Beat the clock. A wrong answer adds 5 seconds instead of costing a bookmark. ' + (best ? 'Your best: ' + clkFmt(best) + '.' : 'No best time yet.');
+  h.after(note);
+  go.textContent = 'Start the clock';
+  go.onclick = () => {
+    CLK.t0 = Date.now(); clkShow();
+    clearInterval(clkIv); clkIv = setInterval(clkShow, 100);
+    GAMES[s.g].fn(s.need, () => clockDone(i));
+  };
+  fitScreen();
+}
+function clockDone(i) {
+  if (!CLK) return;
+  const ms = clkNow(), pen = CLK.pen;
+  clearInterval(clkIv); clkIv = null; clkShow(); CLK = null;
+  const all = clkGet(), k = curCh + '-' + i, old = all[k], rec = !old || ms < old;
+  if (rec) { all[k] = ms; try { localStorage.setItem(CLK_KEY, JSON.stringify(all)); } catch (e) {} }
+  beep(784, 0.2); setTimeout(() => beep(1046, 0.3), 180); if (rec && old) setTimeout(() => beep(1318, 0.4), 380);
+  card(rec && old ? 'win' : 'home',
+    '<h2>' + (rec ? (old ? 'New record!' : 'Your first time on the clock') : 'Time!') + '</h2>' +
+    '<p class="big' + (rec && old ? ' rec' : '') + '">' + clkFmt(ms) + '</p>' +
+    '<p>' + (pen ? 'That includes ' + pen + ' seconds for wrong answers. ' : 'No wrong answers. ') +
+    (rec ? (old ? 'You beat your old best of ' + clkFmt(old) + '.' : 'Play again to beat it.') : 'Your best is ' + clkFmt(old) + '.') + '</p>',
+    [['Try again', () => clock(i)], ['Back to the map', () => map(), true]]);
+}
+document.addEventListener('keydown', e => {
+  if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+    const b = document.getElementById('clockbtn');
+    if (b && b.offsetParent) { e.preventDefault(); b.click(); }
+  }
+});
+/* ---------- Read aloud: the speaker button reads the story card, the question and each answer ----------
+   Uses the browser's own voice (speechSynthesis), so nothing downloads. It works with Sound off.
+   Keyboard: R reads the screen aloud (press again to stop). For grades K and 1 the button is large and bright.
+   Spelling-type choices (spelling, homophones, contractions, plurals) are spelled out letter by letter, because a voice
+   says every spelling the same way; punctuation choices (commas, quotation marks) name their marks. */
+const SAY = window.speechSynthesis || null;
+const sayBtn = document.getElementById('say');
+let sayVoice = null, sayOn = false, sayGame = '';
+function sayPickVoice() {
+  if (!SAY) return;
+  const v = SAY.getVoices();
+  sayVoice = v.find(x => /^en[-_]US/i.test(x.lang) && x.localService) || v.find(x => /^en[-_]US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+}
+if (SAY) { sayPickVoice(); try { SAY.addEventListener('voiceschanged', sayPickVoice); } catch (e) {} }
+/* remember which mini game is on screen */
+Object.keys(GAMES).forEach(k => { const f = GAMES[k].fn; GAMES[k].fn = function () { sayGame = k; return f.apply(this, arguments); }; });
+const SAY_SPELL = { spell: 1, homo: 1, contr: 1, plural: 1 };
+const SAY_PUNCT = { comma: 1, quote: 1, possess: 1 };
+function sayClean(t) {
+  return String(t)
+    .replace(/(^|[\s(+])\?(?=$|[\s).,:+])/g, '$1 blank ')
+    .replace(/_{2,}/g, ' blank ')
+    .replace(/\s\+\s/g, ' plus ')
+    .replace(/\s*·\s*/g, ', ').replace(/[★⭐]/g, '').replace(/[⏱🔊]/g, '').replace(/\s→\s/g, ' becomes ')
+    .replace(/\s+/g, ' ').trim();
+}
+/* "boat" -> "b, o, a, t"; "don't" -> "d, o, n, apostrophe, t" */
+function saySpellOut(w) {
+  return w.split('').map(c => c === "'" || c === '’' ? 'apostrophe' : c === ' ' ? 'space' : c === '-' ? 'dash' : /[A-Z]/.test(c) ? 'capital ' + c : c).join(', ');
+}
+/* name the marks a punctuation question is about */
+function sayMarks(t) {
+  return t.replace(/([A-Za-z])['’]([A-Za-z])/g, '$1 apostrophe $2').replace(/([A-Za-z])['’](?=\s|$|[.,!?])/g, '$1 apostrophe ')
+    .replace(/[“”"]/g, ' quote ').replace(/,/g, ' comma ').replace(/\?/g, ' question mark ').replace(/!/g, ' exclamation mark ')
+    .replace(/\.(\s|$)/g, ' full stop$1').replace(/\s+/g, ' ').trim();
+}
+function sayTxt(el) {
+  if (!el) return '';
+  if (el.getAttribute && el.getAttribute('role') === 'img' && el.getAttribute('aria-label')) return el.getAttribute('aria-label');
+  const c = el.cloneNode(true);
+  c.querySelectorAll('[role=img][aria-label]').forEach(f => f.replaceWith(' ' + f.getAttribute('aria-label') + ' '));
+  /* the gap in a sentence (four spaces) reads as "blank"; the end-mark slot reads as nothing */
+  c.querySelectorAll('.end').forEach(f => f.replaceWith(f.textContent.length >= 3 ? ' blank ' : ' '));
+  c.querySelectorAll('svg, style, script, .prlink').forEach(f => f.remove());
+  c.querySelectorAll('small').forEach(f => { f.prepend(' '); f.append(' '); });
+  return (c.textContent || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+}
+function sayJoin(list, sep) {
+  return list.filter(Boolean).reduce((a, x) => !a ? x : a + (/[.!?:,]$/.test(a) ? ' ' : sep) + x, '');
+}
+function sayVis(el) { return el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; }
+function sayChoice(b) {
+  const vis = (b.textContent || '').trim(), al = b.getAttribute('aria-label');
+  /* end-mark buttons show only the mark: read their name ("Question mark, asking") */
+  if (al && vis && !/[A-Za-z0-9]/.test(vis[0])) { const sm = b.querySelector('small'); return al + (sm ? ', ' + sm.textContent.trim() : ''); }
+  let t = sayTxt(b) || al || '';
+  if (!t) return '';
+  if (SAY_SPELL[sayGame] && !/\s/.test(t)) return saySpellOut(t);
+  if (SAY_PUNCT[sayGame] || SAY_SPELL[sayGame]) return sayMarks(t);
+  return t;
+}
+function sayAnswers(list, scene) {
+  const t = list.map(sayChoice);
+  if (!t.length || t.some(x => !x) && scene) return '';
+  const tt = t.filter(Boolean);
+  if (!tt.length) return '';
+  return 'Choices: ' + tt.map((x, i) => (i + 1) + ', ' + x).join('. ') + '.';
+}
+function sayGather() {
+  const scr = document.getElementById('screen'), parts = [];
+  const card = scr.querySelector('.card');
+  if (card) {
+    card.querySelectorAll('h2, p, legend').forEach(el => { if (sayVis(el)) parts.push(sayTxt(el)); });
+    return sayJoin(parts, '. ');
+  }
+  const panel = scr.querySelector('#panel');
+  if (panel) {
+    panel.querySelectorAll('h2, p').forEach(el => { const t = sayTxt(el); if (sayVis(el) && !/^CA standard/.test(t)) parts.push(t); });
+    return sayJoin(parts, '. ');
+  }
+  const prompt = scr.querySelector('.prompt');
+  if (prompt) {
+    const pp = [];
+    [...prompt.children].forEach(el => { if (sayVis(el) && !el.matches('.bar')) { const s = sayTxt(el); if (s) pp.push(s); } });
+    if (pp.length) parts.push(sayJoin(pp, ': '));
+  }
+  /* the spelling game says the word the moth chewed, so kids know which word to spell */
+  const blot = scr.querySelector('.blot');
+  if (blot && blot.dataset.word && sayGame === 'spell') parts.push('The word is: ' + blot.dataset.word + '.');
+  /* words on the page in the play area (the sentence, the paragraph, the word to match), not the answer buttons */
+  const arena = scr.querySelector('.arena');
+  if (arena) {
+    const rows = [];
+    arena.querySelectorAll('.leaf').forEach(lf => {
+      if (!sayVis(lf)) return;
+      const c = lf.cloneNode(true);
+      c.querySelectorAll('button, [aria-hidden="true"], .blot').forEach(x => x.remove());
+      const host = document.createElement('div'); host.append(c);
+      const t = sayTxt(host);
+      if (t) rows.push(t);
+    });
+    if (rows.length) parts.push(rows.join('. ') + (/([.!]|[A-Za-z]\?)$/.test(rows[rows.length - 1]) ? '' : '.'));
+  }
+  /* the proofreading line is a row of word buttons: read it as one sentence */
+  const wl = scr.querySelector('.wordline');
+  if (wl && sayVis(wl)) {
+    const words = [...wl.querySelectorAll('button')].filter(sayVis).map(b => b.textContent.trim());
+    if (words.length) { parts.push((sayGame === 'proof' ? 'The line says: ' : 'The sentence says: ') + words.join(' ')); return sayJoin(parts, '. '); }
+  }
+  const ch = [...scr.querySelectorAll('.choices button')].filter(b => sayVis(b) && !b.disabled);
+  if (ch.length) parts.push(sayAnswers(ch));
+  else {
+    const t = (typeof kbTargets === 'function' ? kbTargets() : []).filter(b => !b.disabled && !b.closest('.panel'));
+    if (t.length && t.length <= 16) parts.push(sayAnswers(t, true));
+  }
+  if (!parts.filter(Boolean).length) { const p = scr.querySelector('h2, p'); if (p) parts.push(sayTxt(p)); }
+  return sayJoin(parts, '. ');
+}
+function sayStop() {
+  if (SAY) { try { SAY.cancel(); } catch (e) {} }
+  sayOn = false; if (sayBtn) sayBtn.classList.remove('on');
+}
+function sayIt(text) {
+  if (!SAY || !text) return;
+  sayStop();
+  const u = new SpeechSynthesisUtterance(sayClean(text).replace(/\s+([.,:?!])/g, '$1').replace(/([.?!:])[.:]+/g, '$1'));
+  if (sayVoice) u.voice = sayVoice;
+  u.lang = sayVoice ? sayVoice.lang : 'en-US';
+  u.rate = GR && (GR.id === 'K' || GR.id === '1') ? 0.85 : 0.95;
+  u.onend = u.onerror = () => { sayOn = false; if (sayBtn) sayBtn.classList.remove('on'); };
+  sayOn = true; if (sayBtn) sayBtn.classList.add('on');
+  try { SAY.speak(u); } catch (e) { sayOn = false; }
+}
+function sayToggle() { if (sayOn) sayStop(); else sayIt(sayGather()); }
+function sayLook() {
+  if (!sayBtn) return;
+  const young = !!(GR && (GR.id === 'K' || GR.id === '1'));
+  sayBtn.classList.toggle('young', young);
+  sayBtn.querySelector('.sl').textContent = young ? 'Read to me' : 'Read';
+}
+if (sayBtn) {
+  if (!SAY) sayBtn.hidden = true;
+  sayBtn.onclick = sayToggle;
+  sayLook();
+  gsel.addEventListener('change', sayLook);
+}
+/* stop talking when the screen changes or an answer is picked */
+new MutationObserver(() => { if (sayOn) sayStop(); }).observe(document.getElementById('screen'), { childList: true });
+document.getElementById('screen').addEventListener('click', e => { if (sayOn && e.target.closest('button')) sayStop(); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+    if (sayBtn && !sayBtn.hidden) { e.preventDefault(); sayToggle(); }
+  }
+});
+/* ---------- Grown-up progress report: first-try right and missed answers for each CA standard, saved on this device ----------
+   Counts come from story stops and Beat the clock. A question counts once: right on the first try, or missed.
+   Games that move on to a new question after a miss (the timed ones) call prNext() so the new question counts on its own.
+   The code counted is the one the stop shows: the grade's own code for spelling, synonyms and antonyms when a grade is picked.
+   The Progress pill sits on the stop panel's top line. Keyboard: P on the map opens it. Clear progress asks first and keeps stars and best times. */
+const PR_KEY = 'inkwater-progress';
+const PR_TOPIC = {
+  'L.K.2b': 'End punctuation', 'L.K.4a': 'Words with more than one meaning', 'L.K.5b': 'Opposites of common verbs and adjectives',
+  'L.K.5d': 'Shades of meaning among verbs', 'RF.K.2a': 'Recognize and make rhyming words', 'RF.K.3c': 'Read common sight words',
+  'L.1.1b': 'Nouns', 'L.1.1c': 'Singular and plural nouns with matching verbs', 'L.1.1d': 'Personal pronouns',
+  'L.1.1j': 'Complete sentences of different kinds', 'L.1.2c': 'Commas in dates and lists', 'L.1.2d': 'Spelling patterns and common irregular words',
+  'L.1.5d': 'Shades of meaning among verbs and adjectives', 'RF.1.3g': 'Irregularly spelled words',
+  'L.2.1b': 'Irregular plural nouns', 'L.2.1d': 'Irregular past tense verbs', 'L.2.1e': 'Adjectives and adverbs',
+  'L.2.2c': 'Apostrophes in contractions', 'L.2.2d': 'Spelling patterns', 'L.2.2e': 'Alphabetical order and reference materials',
+  'L.2.4b': 'Prefixes', 'L.2.4d': 'Compound words', 'L.2.5b': 'Shades of meaning',
+  'L.3.1g': 'Comparing adjectives and adverbs', 'L.3.1h': 'Conjunctions', 'L.3.2': 'Capitals, punctuation and spelling',
+  'L.3.2c': 'Commas and quotation marks in dialogue', 'L.3.2d': 'Possessives', 'L.3.2e': 'Spelling with suffixes and common patterns',
+  'L.3.4a': 'Context clues', 'L.3.4b': 'Suffixes', 'L.3.5c': 'Shades of meaning for feelings and certainty',
+  'RI.3.2': 'Main idea and key details', 'RI.3.3': 'Order of events', 'RI.3.8': 'Fact and opinion; how sentences connect',
+  'L.4.1f': 'Complete sentences and fragments', 'L.4.1g': 'Commonly confused words', 'L.4.2d': 'Spell grade-level words correctly',
+  'L.4.4b': 'Greek and Latin roots and affixes', 'L.4.5a': 'Similes and metaphors', 'L.4.5b': 'Idioms, adages and proverbs',
+  'L.4.5c': 'Synonyms and antonyms',
+  'L.5.2e': 'Spell grade-level words correctly', 'L.5.5c': 'Synonyms, antonyms and homographs'
+};
+let PRS = null, prMissed = false, prPage = 0, prPer = 12;
+function prNext() { prMissed = false; }
+function prCode(s) { return (GR && GSTD[s.g] && GSTD[s.g][GR.id]) || STD[s.g] || ''; }
+function prGet() { try { const o = JSON.parse(localStorage.getItem(PR_KEY)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function prAdd(field) {
+  if (!PRS) return;
+  const c = prCode(PRS); if (!c) return;
+  const all = prGet();
+  const r = all[c] && typeof all[c] === 'object' ? all[c] : (all[c] = { r: 0, m: 0 });
+  r.r = r.r | 0; r.m = r.m | 0; r[field]++;
+  if (!PR_TOPIC[c] && !r.t) r.t = GAMES[PRS.g].topic;
+  try { localStorage.setItem(PR_KEY, JSON.stringify(all)); } catch (e) {}
+}
+const _prHit = hit;
+hit = function () { if (!prMissed) prAdd('r'); prMissed = false; return _prHit.apply(this, arguments); };
+const _prMiss = miss;
+miss = function () { if (!prMissed) prAdd('m'); prMissed = true; return _prMiss.apply(this, arguments); };
+const _prSail = sail;
+sail = function (i) { PRS = stops()[i]; prMissed = false; return _prSail(i); };
+const _prMap = map;
+map = function (from) { PRS = null; return _prMap(from); };
+const _prPick = pick;
+pick = function (i) {
+  _prPick(i);
+  const line = $('#panel p.muted'); if (!line) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'prbtn'; b.className = 'go alt prlink'; b.textContent = '📊 Progress';
+  b.setAttribute('aria-label', 'Grown-up progress report (P key)'); b.title = 'Grown-up progress report (P key)';
+  b.onclick = () => { prPage = 0; prPer = 12; progress(); };
+  line.append(b);
+};
+const prGradeNum = c => { const t = c.split('.')[1]; return t === 'K' ? 0 : +t; };
+const prRate = r => (r.r + r.m) ? r.r / (r.r + r.m) : 0;
+const prNeeds = r => (r.r + r.m) >= 3 && prRate(r) < 0.8;
+function prRows() {
+  const all = prGet();
+  return Object.keys(all).filter(c => all[c] && (all[c].r | 0) + (all[c].m | 0) > 0)
+    .map(c => ({ c, r: all[c].r | 0, m: all[c].m | 0, t: PR_TOPIC[c] || all[c].t || '' }))
+    .sort((a, b) => prGradeNum(a.c) - prGradeNum(b.c) || a.c.localeCompare(b.c, 'en', { numeric: true }));
+}
+function progress() {
+  clearTimer(); PRS = null;
+  hud('Progress'); $('#score').textContent = ''; $('#marks').innerHTML = ''; $('#marks').setAttribute('aria-label', '');
+  const rows = prRows(), need = rows.filter(prNeeds);
+  const pages = Math.max(1, Math.ceil(rows.length / prPer));
+  if (prPage >= pages) prPage = pages - 1;
+  const show = rows.slice(prPage * prPer, prPage * prPer + prPer);
+  const html = '<div class="prwrap"><h2>Grown-up progress report</h2>' +
+    (!rows.length
+      ? '<p>No answers saved yet. Sail to a stop on the map and each answer is counted here under its CA standard.</p>'
+      : '<p class="small">' + (need.length ? '<span class="prneed">Needs practice (' + need.length + '): ' + need.slice(0, 6).map(r => r.c).join(', ') + (need.length > 6 ? ' and ' + (need.length - 6) + ' more, marked below' : '') + '.</span>' : 'Nothing needs extra practice yet.') + '</p>' +
+        '<table class="prt"><thead><tr><th scope="col">CA standard · topic</th><th scope="col">First try right</th></tr></thead><tbody>' +
+        show.map(r => { const n = r.r + r.m, pc = Math.round(100 * r.r / n), nd = prNeeds(r);
+          return '<tr' + (nd ? ' class="need"' : '') + '><td><b class="c">' + r.c + '</b> <span class="t">' + r.t + '</span></td><td class="n">' + r.r + ' of ' + n + ' · ' + pc + '%' + (nd ? '<span class="tag">Needs practice</span>' : '') + '</td></tr>'; }).join('') +
+        '</tbody></table>' +
+        (pages > 1 ? '<div class="prpg"><button type="button" id="prprev"' + (prPage ? '' : ' disabled') + '>‹ Back</button><span class="small muted">Page ' + (prPage + 1) + ' of ' + pages + '</span><button type="button" id="prnext"' + (prPage < pages - 1 ? '' : ' disabled') + '>More ›</button></div>' : '')) +
+    '<p class="small muted">Needs practice: under 80% right on the first try, with 3 or more questions. Saved on this device only.</p></div>';
+  card('home', html, [['Back to the map', () => map()]].concat(rows.length ? [['Clear progress', prAsk, true]] : []));
+  const c = screen.querySelector('.card'); c.classList.add('prcard');
+  const h = c.querySelector('.hero'); if (h) h.remove();
+  const bar = document.createElement('div'); bar.className = 'prbar';
+  c.querySelectorAll(':scope > .go').forEach(g => bar.append(g)); c.append(bar);
+  const pv = $('#prprev'), nx = $('#prnext');
+  if (pv) pv.onclick = () => { prPage--; progress(); };
+  if (nx) nx.onclick = () => { prPage++; progress(); };
+  /* fewer rows per page until the screen fits without scrolling */
+  if (rows.length && screen.scrollHeight > screen.clientHeight && show.length > 3) { prPer = Math.max(3, show.length - 1); prPage = Math.floor(prPage * show.length / prPer); progress(); return; }
+}
+function prAsk() {
+  card('over', '<h2>Clear the progress report?</h2><p>This deletes every saved answer count on this device. Stars, best times and the grade setting stay.</p>',
+    [['Keep it', progress], ['Yes, clear it', () => { try { localStorage.removeItem(PR_KEY); } catch (e) {} prPage = 0; progress(); }, true]]);
+}
+addEventListener('resize', () => { if (screen.querySelector('.prcard')) { prPer = 12; progress(); } });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+    const b = document.getElementById('prbtn');
+    if (b && b.offsetParent) { e.preventDefault(); b.click(); }
+  }
+});
+</script>
+</body>
+</html>
+
+</body></html>

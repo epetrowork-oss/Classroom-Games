@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Games, K–5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14223a;--muted:#55657d;--paper:#f6f3ea;--card:#fff;--line:#e2dccb;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.45}
+main{max-width:1040px;margin:0 auto;padding:28px 18px 40px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,5vw,2.6rem);margin:0 0 6px;letter-spacing:-.01em}
+.lead{margin:0 0 26px;color:var(--muted);max-width:60ch}
+h2{font-family:var(--display);font-size:1.2rem;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+a.game{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:16px 16px 14px;border-top:8px solid var(--c);transition:transform .15s, box-shadow .15s}
+a.game:hover,a.game:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,34,58,.12);outline:none}
+a.game:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.game b{font-family:var(--display);font-size:1.3rem;font-weight:800}
+.game span{color:var(--muted);font-size:.95rem}
+.game i{font-style:normal;font-weight:700;font-size:.85rem;color:var(--c);margin-top:auto;padding-top:6px}
+footer{margin-top:34px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Learning Games, K–5</h1>
+  <p class="lead">Story adventures for math and reading. Pick a grade inside any game, play on a Chromebook, tablet or phone, and your progress saves on this device.</p>
+
+  <h2>Math</h2>
+  <div class="grid">
+    <a class="game" href="lanternfall/" style="--c:#d98a1f"><b>Lanternfall</b><span>Relight the harbor lights and chase the fog out to sea.</span><i>Play →</i></a>
+    <a class="game" href="comet-post/" style="--c:#6a4fc9"><b>Comet Post</b><span>Deliver the mail across the stars, one planet at a time.</span><i>Play →</i></a>
+    <a class="game" href="rootbound/" style="--c:#2f8a4f"><b>Rootbound</b><span>Explore a jungle greenhouse with Grandpa Leo.</span><i>Play →</i></a>
+    <a class="game" href="dune-caravan/" style="--c:#c4622d"><b>Dune Caravan</b><span>Lead a trading caravan across the desert.</span><i>Play →</i></a>
+  </div>
+
+  <h2>Reading and writing</h2>
+  <div class="grid">
+    <a class="game" href="inkwater/" style="--c:#1f7a80"><b>Inkwater</b><span>Mend the books of a canal-town library.</span><i>Play →</i></a>
+    <a class="game" href="quill-hollow/" style="--c:#8a5a2b"><b>Quill Hollow</b><span>Carry the mail for an owl post office in the woods.</span><i>Play →</i></a>
+    <a class="game" href="skyward-press/" style="--c:#2b6cb0"><b>Skyward Press</b><span>Report the news from a newspaper on an airship.</span><i>Play →</i></a>
+  </div>
+
+  <footer>Each game follows the California Common Core standards and shows the standard for every stop.</footer>
+</main>
+</body>
+</html>
